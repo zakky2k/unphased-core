@@ -56,25 +56,37 @@ public readonly record struct LunarAtlasGeometry(
         "New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous",
         "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent" };
 
-    public static LunarAtlasGeometry Calculate(DateTimeOffset instant, Site site) {
+    public static LunarAtlasGeometry Calculate(DateTimeOffset instant, Site site) =>
+        CalculateBody(instant, site, Body.Moon, out _);
+
+    public static LunarAtlasGeometry CalculateMars(DateTimeOffset instant, Site site, out double solarRadius, bool globe = false) =>
+        CalculateBody(instant, site, Body.Mars, out solarRadius, globe);
+
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
         var earth = Astronomy.HelioVector(Body.Earth, time);
         var receiver = earth + station;
         var emission = time;
-        var moon = earth + Astronomy.GeoMoon(time);
+        AstroVector Position(AstroTime at) => body == Body.Moon
+            ? Astronomy.HelioVector(Body.Earth, at) + Astronomy.GeoMoon(at)
+            : Astronomy.HelioVector(body, at);
+        var position = Position(time);
         // The endpoints share heliocentric axes, but have different timestamps.
         AstroVector ToReceiver(AstroVector from) =>
             new(receiver.x - from.x, receiver.y - from.y, receiver.z - from.z, from.t);
-        for (int i = 0; i < 2; i++) {
-            emission = time.AddDays(-ToReceiver(moon).Length() / LightAuPerDay);
-            moon = Astronomy.HelioVector(Body.Earth, emission) + Astronomy.GeoMoon(emission);
+        // The free Mars globe shows the local instant. Earth-facing Photo
+        // follows the light received at the observatory at that instant.
+        for (int i = 0; i < (globe ? 0 : 2); i++) {
+            emission = time.AddDays(-ToReceiver(position).Length() / LightAuPerDay);
+            position = Position(emission);
         }
-        var toObserver = ToReceiver(moon);
-        // In the heliocentric frame the Sun is at the origin. The lunar pole and
+        solarRadius = Math.Asin(695700 / (position.Length() * AuKm));
+        var toObserver = ToReceiver(position);
+        // In the heliocentric frame the Sun is at the origin. The body pole and
         // prime meridian are evaluated at emission time, in the same J2000 frame.
-        var axis = Astronomy.RotationAxis(Body.Moon, emission);
+        var axis = Astronomy.RotationAxis(body, emission);
         var pole = Unit(axis.north);
         double ra = axis.ra * 15 * Radians;
         double spin = axis.spin * Radians;
@@ -94,7 +106,7 @@ public readonly record struct LunarAtlasGeometry(
             new AstroVector(0, 0, 1, time)));
         var equatorialPole = BodyFixed(Astronomy.RotateVector(Astronomy.Rotation_EQD_EQJ(time),
             new AstroVector(0, 0, 1, time)));
-        return new(view, BodyFixed(new AstroVector(-moon.x, -moon.y, -moon.z, emission)),
+        return new(view, BodyFixed(new AstroVector(-position.x, -position.y, -position.z, emission)),
             north, HorizonUp(zenith, view, north), Vector3.Normalize(Project(equatorialPole, view)),
             toObserver.Length() * AuKm);
     }
