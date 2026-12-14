@@ -1,0 +1,79 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Zakfo.Unphased.Core;
+
+var json = new JsonSerializerOptions {
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    AllowDuplicateProperties = false,
+    RespectNullableAnnotations = true,
+    RespectRequiredConstructorParameters = true,
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+};
+
+int Write(int code, object result)
+{
+    Console.WriteLine(JsonSerializer.Serialize(result, json));
+    return code;
+}
+
+try {
+    if (args is not ["run", var path])
+        throw new ArgumentException("Usage: Unphased.ReferenceHost run <scenario.json>");
+
+    var request = JsonSerializer.Deserialize<Scenario>(File.ReadAllText(path), json)
+        ?? throw new JsonException("Expected a scenario object.");
+    if (request.ScenarioId != "planner.observing-night")
+        throw new ArgumentException("Unsupported scenario. Expected planner.observing-night.");
+    if (request.ClockUtc.Kind != DateTimeKind.Utc ||
+        request.Expected.StartUtc.Kind != DateTimeKind.Utc || request.Expected.EndUtc.Kind != DateTimeKind.Utc)
+        throw new ArgumentException("Use UTC timestamps ending in Z.");
+    if (request.Nights is < 1 or > 7 || request.Actions is not ([] or [{ }]))
+        throw new ArgumentException("Use 1 to 7 nights and either no action or one selectNight action.");
+
+    var zone = TimeZoneInfo.FindSystemTimeZoneById(request.Site.TimeZone);
+    var core = typeof(ObservingNight).Assembly;
+    using var file = File.OpenRead(core.Location);
+    var runtime = new {
+        framework = RuntimeInformation.FrameworkDescription,
+        platform = RuntimeInformation.RuntimeIdentifier,
+        core = core.GetName().Name,
+        coreSha256 = Convert.ToHexStringLower(SHA256.HashData(file))
+    };
+
+    // Time only the production calls. A single observation is diagnostic.
+    var start = Stopwatch.GetTimestamp();
+    var initialNight = ObservingNight.EndingDate(request.ClockUtc, zone);
+    var selectedNight = request.Actions.Length == 0 ? initialNight : request.Actions[0].SelectNight;
+    var interval = ObservingNight.Interval(selectedNight, zone, request.Nights);
+    var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+    var actual = new Observation(interval.StartUtc.UtcDateTime, interval.EndUtc.UtcDateTime,
+                                 interval.DurationMinutes);
+    var expected = request.Expected;
+    var differences = new List<string>();
+    if (actual.StartUtc != expected.StartUtc) differences.Add("startUtc");
+    if (actual.EndUtc != expected.EndUtc) differences.Add("endUtc");
+    if (actual.DurationMinutes != expected.DurationMinutes) differences.Add("durationMinutes");
+    bool passed = differences.Count == 0;
+    return Write(passed ? 0 : 1, new {
+        version = 1, scenario = request.ScenarioId, status = passed ? "passed" : "failed",
+        request.ClockUtc, request.Site, initialNight, selectedNight, request.Nights,
+        expected, actual, differences, elapsedMs, runtime
+    });
+}
+catch (Exception e) when (e is JsonException or ArgumentException or IOException or
+                          UnauthorizedAccessException or TimeZoneNotFoundException or InvalidTimeZoneException) {
+    return Write(2, new { version = 1, status = "invalid", error = e.Message });
+}
+
+sealed record Scenario([property: JsonPropertyName("scenario")] string ScenarioId, DateTime ClockUtc,
+                       SiteSettings Site, Selection[] Actions, Observation Expected, int Nights = 1);
+sealed record SiteSettings(string TimeZone);
+sealed record Selection(DateOnly SelectNight);
+sealed record Observation(DateTime StartUtc, DateTime EndUtc, double DurationMinutes);

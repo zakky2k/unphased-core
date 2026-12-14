@@ -1,0 +1,11 @@
+{
+  "scenario": "planner.observing-night",
+  "clockUtc": "2026-03-28T18:00:00Z",
+  "site": { "timeZone": "Europe/Prague" },
+  "actions": [{ "selectNight": "2026-03-29" }],
+  "expected": {
+    "durationMinutes": 1380,
+    "startUtc": "2026-03-28T11:00:00Z",
+    "endUtc": "2026-03-29T10:00:00Z"
+  }
+}
