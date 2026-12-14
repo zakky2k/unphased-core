@@ -1,0 +1,40 @@
+{
+  "scenario": "planner.chart",
+  "clockUtc": "2026-10-22T18:00:00Z",
+  "site": {
+    "timeZone": "Europe/Prague"
+  },
+  "nights": 7,
+  "actions": {
+    "latitude": 50.0755,
+    "longitude": 14.4378,
+    "elevation": 0
+  },
+  "expected": {
+    "firstNight": "2026-10-23",
+    "startUtc": "2026-10-22T10:00:00Z",
+    "endUtc": "2026-10-29T11:00:00Z",
+    "durationMinutes": 10140,
+    "samples": 1015,
+    "darkMinutes": [
+      603,
+      606,
+      609,
+      613,
+      616,
+      619,
+      622
+    ],
+    "moonlessMinutes": [
+      108,
+      32,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "seriesSha256": "0d5ce4a16649a7613ba354eddffe7d9270075f1a79ada1f87533cf95c85e7f83",
+    "windowsSha256": "456df0f5a38f204e65749cc7447d36da19244233317447e74c9c928d5aadfdfd"
+  }
+}

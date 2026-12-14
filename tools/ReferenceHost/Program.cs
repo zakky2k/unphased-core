@@ -62,8 +62,8 @@ try {
 
     var request = JsonSerializer.Deserialize<Scenario>(File.ReadAllText(path), json)
         ?? throw new JsonException("Expected a scenario object.");
-    if (request.ScenarioId is not ("planner.observing-night" or "planner.session"))
-        throw new ArgumentException("Unsupported scenario. Expected planner.observing-night or planner.session.");
+    if (request.ScenarioId is not ("planner.observing-night" or "planner.session" or "planner.chart"))
+        throw new ArgumentException("Unsupported Planner scenario.");
     if (request.ClockUtc.Kind != DateTimeKind.Utc)
         throw new ArgumentException("Use UTC timestamps ending in Z.");
     if (request.Nights is < 1 or > 7)
@@ -80,6 +80,10 @@ try {
     };
     if (request.ScenarioId == "planner.session")
         return RunSession(request, zone, runtime);
+    if (request.ScenarioId == "planner.chart") {
+        var result = ChartScenario.Run(request, zone, json, runtime);
+        return Write(result.Code, result.Report);
+    }
 
     var actions = request.Actions.Deserialize<Selection[]>(json);
     if (actions is not ([] or [{ }]))
