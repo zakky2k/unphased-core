@@ -1,0 +1,12 @@
+{
+  "scenario": "planner.session",
+  "clockUtc": "2026-03-28T01:30:00Z",
+  "site": { "timeZone": "Europe/Prague" },
+  "actions": { "navigateLocal": "2026-03-29", "resize": 1, "stepMinutes": 1 },
+  "expected": {
+    "firstNight": "2026-03-29", "nights": 1,
+    "navigatedUtc": "2026-03-29T01:30:00Z", "adjusted": true,
+    "selectedUtc": "2026-03-29T01:31:00Z", "selectedMinutes": 871,
+    "startUtc": "2026-03-28T11:00:00Z", "endUtc": "2026-03-29T10:00:00Z", "durationMinutes": 1380
+  }
+}

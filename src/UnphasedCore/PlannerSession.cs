@@ -48,6 +48,17 @@ public readonly record struct PlannerSession
     public PlannerSession StepMinutes(double delta, double initial = 0) =>
         SelectMinutes((SelectedMinutes ?? initial) + delta);
 
+    /// <summary>Edit the UTC clock on the marker's UTC date.</summary>
+    public PlannerSession EditUtcTime(TimeOnly time)
+    {
+        if (SelectedUtc is not { } marker)
+            throw new InvalidOperationException("Select a chart time first.");
+        var instant = new DateTimeOffset(DateOnly.FromDateTime(marker.UtcDateTime).ToDateTime(time, DateTimeKind.Utc));
+        if (Contains(instant))
+            return this with { SelectedUtc = instant };
+        throw new ArgumentOutOfRangeException(nameof(time), "Choose a UTC time inside the visible chart.");
+    }
+
     /// <summary>Keep the elapsed position on the chart, clipping to a shorter night if necessary.</summary>
     public PlannerSession GoTo(DateOnly firstNight, TimeZoneInfo? zone = null)
     {

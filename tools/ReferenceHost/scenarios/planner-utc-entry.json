@@ -1,0 +1,13 @@
+{
+  "scenario": "planner.session",
+  "clockUtc": "2026-01-28T23:34:45Z",
+  "site": { "timeZone": "Europe/Prague" },
+  "actions": { "navigateLocal": "2026-01-29", "resize": 1, "stepMinutes": 0, "editUtcTime": "22:34" },
+  "expected": {
+    "firstNight": "2026-01-29", "nights": 1,
+    "navigatedUtc": "2026-01-28T23:34:45Z", "adjusted": false,
+    "selectedUtc": "2026-01-28T22:34:00Z", "selectedMinutes": 694,
+    "startUtc": "2026-01-28T11:00:00Z", "endUtc": "2026-01-29T11:00:00Z", "durationMinutes": 1440,
+    "clockLabels": { "local": "Local: 23:34 (UTC+01:00)", "utc": "UTC: 22:34" }
+  }
+}

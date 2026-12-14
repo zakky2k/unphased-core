@@ -2,6 +2,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -38,10 +39,19 @@ int RunSession(Scenario request, TimeZoneInfo zone, object runtime)
     var initial = PlannerSession.Restore(request.ClockUtc, zone, request.Nights);
     var navigated = initial.NavigateLocal(actions.NavigateLocal, out var adjusted);
     var final = navigated.Resize(actions.Resize, keepSelection: true).StepMinutes(actions.StepMinutes);
+    if (actions.EditUtcTime is { } text) {
+        if (!TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+            throw new ArgumentException("Enter a UTC time as HH:mm.");
+        final = final.EditUtcTime(time);
+    }
     var interval = final.Interval;
+    var labels = actions.EditUtcTime is not null && final.SelectedUtc is { } selected
+        ? new ClockLabels(PlannerClockText.Local(TimeZoneInfo.ConvertTime(selected, zone)),
+            $"{PlannerClockText.UtcPrefix} {PlannerClockText.UtcTime(selected)}")
+        : null;
     var actual = new SessionObservation(final.FirstNight, final.Nights, navigated.SelectedUtc?.UtcDateTime,
         adjusted, final.SelectedUtc?.UtcDateTime, final.SelectedMinutes, interval.StartUtc.UtcDateTime,
-        interval.EndUtc.UtcDateTime, interval.DurationMinutes);
+        interval.EndUtc.UtcDateTime, interval.DurationMinutes, labels);
     var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
     var observed = JsonSerializer.SerializeToElement(actual, json);
@@ -114,7 +124,7 @@ try {
     });
 }
 catch (Exception e) when (e is JsonException or ArgumentException or IOException or
-                          UnauthorizedAccessException or TimeZoneNotFoundException or InvalidTimeZoneException) {
+                          UnauthorizedAccessException or TimeZoneNotFoundException or InvalidTimeZoneException or InvalidOperationException) {
     return Write(2, new { version = 1, status = "invalid", error = e.Message });
 }
 
@@ -123,7 +133,10 @@ sealed record Scenario([property: JsonPropertyName("scenario")] string ScenarioI
 sealed record SiteSettings(string TimeZone);
 sealed record Selection(DateOnly SelectNight);
 sealed record Observation(DateTime StartUtc, DateTime EndUtc, double DurationMinutes);
-sealed record SessionActions(DateOnly NavigateLocal, int Resize, int StepMinutes);
+sealed record SessionActions(DateOnly NavigateLocal, int Resize, int StepMinutes,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EditUtcTime = null);
 sealed record SessionObservation(DateOnly FirstNight, int Nights, DateTime? NavigatedUtc, bool Adjusted,
                                  DateTime? SelectedUtc, double? SelectedMinutes, DateTime StartUtc,
-                                 DateTime EndUtc, double DurationMinutes);
+                                 DateTime EndUtc, double DurationMinutes,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ClockLabels? ClockLabels = null);
+sealed record ClockLabels(string Local, string Utc);
