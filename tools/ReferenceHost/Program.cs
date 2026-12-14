@@ -22,19 +22,52 @@ int Write(int code, object result)
     return code;
 }
 
+int RunSession(Scenario request, TimeZoneInfo zone, object runtime)
+{
+    var actions = request.Actions.Deserialize<SessionActions>(json)
+        ?? throw new JsonException("Expected session actions.");
+    var expected = request.Expected.Deserialize<SessionObservation>(json)
+        ?? throw new JsonException("Expected a session observation.");
+    if (expected.NavigatedUtc?.Kind != DateTimeKind.Utc || expected.SelectedUtc?.Kind != DateTimeKind.Utc ||
+        expected.StartUtc.Kind != DateTimeKind.Utc || expected.EndUtc.Kind != DateTimeKind.Utc)
+        throw new ArgumentException("Use UTC timestamps ending in Z.");
+    if (actions.Resize is < 1 or > 7)
+        throw new ArgumentException("Resize to 1 to 7 nights.");
+
+    var start = Stopwatch.GetTimestamp();
+    var initial = PlannerSession.Restore(request.ClockUtc, zone, request.Nights);
+    var navigated = initial.NavigateLocal(actions.NavigateLocal, out var adjusted);
+    var final = navigated.Resize(actions.Resize, keepSelection: true).StepMinutes(actions.StepMinutes);
+    var interval = final.Interval;
+    var actual = new SessionObservation(final.FirstNight, final.Nights, navigated.SelectedUtc?.UtcDateTime,
+        adjusted, final.SelectedUtc?.UtcDateTime, final.SelectedMinutes, interval.StartUtc.UtcDateTime,
+        interval.EndUtc.UtcDateTime, interval.DurationMinutes);
+    var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+    var observed = JsonSerializer.SerializeToElement(actual, json);
+    var differences = JsonSerializer.SerializeToElement(expected, json).EnumerateObject()
+        .Where(p => !JsonElement.DeepEquals(p.Value, observed.GetProperty(p.Name)))
+        .Select(p => p.Name).ToArray();
+    bool passed = differences.Length == 0;
+    return Write(passed ? 0 : 1, new {
+        version = 1, scenario = request.ScenarioId, status = passed ? "passed" : "failed",
+        request.ClockUtc, request.Site, request.Nights, actions, initialNight = initial.FirstNight,
+        expected, actual, differences, elapsedMs, runtime
+    });
+}
+
 try {
     if (args is not ["run", var path])
         throw new ArgumentException("Usage: Unphased.ReferenceHost run <scenario.json>");
 
     var request = JsonSerializer.Deserialize<Scenario>(File.ReadAllText(path), json)
         ?? throw new JsonException("Expected a scenario object.");
-    if (request.ScenarioId != "planner.observing-night")
-        throw new ArgumentException("Unsupported scenario. Expected planner.observing-night.");
-    if (request.ClockUtc.Kind != DateTimeKind.Utc ||
-        request.Expected.StartUtc.Kind != DateTimeKind.Utc || request.Expected.EndUtc.Kind != DateTimeKind.Utc)
+    if (request.ScenarioId is not ("planner.observing-night" or "planner.session"))
+        throw new ArgumentException("Unsupported scenario. Expected planner.observing-night or planner.session.");
+    if (request.ClockUtc.Kind != DateTimeKind.Utc)
         throw new ArgumentException("Use UTC timestamps ending in Z.");
-    if (request.Nights is < 1 or > 7 || request.Actions is not ([] or [{ }]))
-        throw new ArgumentException("Use 1 to 7 nights and either no action or one selectNight action.");
+    if (request.Nights is < 1 or > 7)
+        throw new ArgumentException("Use 1 to 7 nights.");
 
     var zone = TimeZoneInfo.FindSystemTimeZoneById(request.Site.TimeZone);
     var core = typeof(ObservingNight).Assembly;
@@ -45,17 +78,26 @@ try {
         core = core.GetName().Name,
         coreSha256 = Convert.ToHexStringLower(SHA256.HashData(file))
     };
+    if (request.ScenarioId == "planner.session")
+        return RunSession(request, zone, runtime);
+
+    var actions = request.Actions.Deserialize<Selection[]>(json);
+    if (actions is not ([] or [{ }]))
+        throw new ArgumentException("Use either no action or one selectNight action.");
+    var expected = request.Expected.Deserialize<Observation>(json)
+        ?? throw new JsonException("Expected an observing-night observation.");
+    if (expected.StartUtc.Kind != DateTimeKind.Utc || expected.EndUtc.Kind != DateTimeKind.Utc)
+        throw new ArgumentException("Use UTC timestamps ending in Z.");
 
     // Time only the production calls. A single observation is diagnostic.
     var start = Stopwatch.GetTimestamp();
     var initialNight = ObservingNight.EndingDate(request.ClockUtc, zone);
-    var selectedNight = request.Actions.Length == 0 ? initialNight : request.Actions[0].SelectNight;
+    var selectedNight = actions.Length == 0 ? initialNight : actions[0].SelectNight;
     var interval = ObservingNight.Interval(selectedNight, zone, request.Nights);
     var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
     var actual = new Observation(interval.StartUtc.UtcDateTime, interval.EndUtc.UtcDateTime,
                                  interval.DurationMinutes);
-    var expected = request.Expected;
     var differences = new List<string>();
     if (actual.StartUtc != expected.StartUtc) differences.Add("startUtc");
     if (actual.EndUtc != expected.EndUtc) differences.Add("endUtc");
@@ -73,7 +115,11 @@ catch (Exception e) when (e is JsonException or ArgumentException or IOException
 }
 
 sealed record Scenario([property: JsonPropertyName("scenario")] string ScenarioId, DateTime ClockUtc,
-                       SiteSettings Site, Selection[] Actions, Observation Expected, int Nights = 1);
+                       SiteSettings Site, JsonElement Actions, JsonElement Expected, int Nights = 1);
 sealed record SiteSettings(string TimeZone);
 sealed record Selection(DateOnly SelectNight);
 sealed record Observation(DateTime StartUtc, DateTime EndUtc, double DurationMinutes);
+sealed record SessionActions(DateOnly NavigateLocal, int Resize, int StepMinutes);
+sealed record SessionObservation(DateOnly FirstNight, int Nights, DateTime? NavigatedUtc, bool Adjusted,
+                                 DateTime? SelectedUtc, double? SelectedMinutes, DateTime StartUtc,
+                                 DateTime EndUtc, double DurationMinutes);
