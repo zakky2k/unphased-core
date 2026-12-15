@@ -15,7 +15,8 @@ public sealed record PlannerChartData(ObservingNightInterval Interval, IReadOnly
 
 public static class PlannerChart
 {
-    public static PlannerChartData Calculate(PlannerSession session, Site site, CancellationToken token = default)
+    public static PlannerChartData Calculate(PlannerSession session, Site site, CancellationToken token = default,
+        RecentCache<PlannerNightKey, NightPayload?>? cache = null)
     {
         var calculator = new NightCalculator(site, session.Zone);
         var nights = new List<NightPayload>(session.Nights);
@@ -26,9 +27,8 @@ public static class PlannerChart
         for (int i = 0; i < session.Nights; i++) {
             token.ThrowIfCancellationRequested();
             var morning = session.FirstNight.AddDays(i);
-            NightPayload payload;
-            try { payload = calculator.Compute(noon); }
-            catch (NightException e) when (e.Code == "polar") {
+            var payload = NightAt(calculator, site, session.Zone, noon, cache);
+            if (payload is null) {
                 stop = morning;
                 break;
             }
@@ -46,6 +46,16 @@ public static class PlannerChart
             samples.Sun.Where((s, i) => s.Time != samples.Moon[i].Time).Any())
             throw new InvalidOperationException("Sun and Moon chart samples are misaligned.");
         return new(available, days, samples, stop);
+    }
+
+    public static NightPayload? NightAt(NightCalculator calculator, Site site, TimeZoneInfo zone, DateTimeOffset noon,
+        RecentCache<PlannerNightKey, NightPayload?>? cache)
+    {
+        NightPayload? Compute() {
+            try { return calculator.Compute(noon); }
+            catch (NightException e) when (e.Code == "polar") { return null; }
+        }
+        return cache is null ? Compute() : cache.Get(new(site, zone.Id, noon.UtcTicks), Compute);
     }
 
     /// <summary>Assemble overlapping rows from already calculated nights. Zoom never reruns astronomy.</summary>

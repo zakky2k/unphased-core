@@ -29,7 +29,7 @@ int RunSession(Scenario request, TimeZoneInfo zone, object runtime)
         ?? throw new JsonException("Expected session actions.");
     var expected = request.Expected.Deserialize<SessionObservation>(json)
         ?? throw new JsonException("Expected a session observation.");
-    if (expected.NavigatedUtc?.Kind != DateTimeKind.Utc || expected.SelectedUtc?.Kind != DateTimeKind.Utc ||
+    if (expected.NavigatedUtc is { Kind: not DateTimeKind.Utc } || expected.SelectedUtc is { Kind: not DateTimeKind.Utc } ||
         expected.StartUtc.Kind != DateTimeKind.Utc || expected.EndUtc.Kind != DateTimeKind.Utc)
         throw new ArgumentException("Use UTC timestamps ending in Z.");
     if (actions.Resize is < 1 or > 7)
@@ -37,8 +37,14 @@ int RunSession(Scenario request, TimeZoneInfo zone, object runtime)
 
     var start = Stopwatch.GetTimestamp();
     var initial = PlannerSession.Restore(request.ClockUtc, zone, request.Nights);
+    if (actions.ClearMarker == true) initial = initial.SelectMinutes(null);
     var navigated = initial.NavigateLocal(actions.NavigateLocal, out var adjusted);
-    var final = navigated.Resize(actions.Resize, keepSelection: true).StepMinutes(actions.StepMinutes);
+    foreach (var day in actions.DaySteps ?? []) {
+        navigated = navigated.StepLocalDay(day, out var stepAdjusted);
+        adjusted |= stepAdjusted;
+    }
+    var final = navigated.Resize(actions.Resize, keepSelection: true);
+    if (actions.ClearMarker != true || actions.StepMinutes != 0) final = final.StepMinutes(actions.StepMinutes);
     if (actions.EditUtcTime is { } text) {
         if (!TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
             throw new ArgumentException("Enter a UTC time as HH:mm.");
@@ -134,7 +140,9 @@ sealed record SiteSettings(string TimeZone);
 sealed record Selection(DateOnly SelectNight);
 sealed record Observation(DateTime StartUtc, DateTime EndUtc, double DurationMinutes);
 sealed record SessionActions(DateOnly NavigateLocal, int Resize, int StepMinutes,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EditUtcTime = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EditUtcTime = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? DaySteps = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ClearMarker = null);
 sealed record SessionObservation(DateOnly FirstNight, int Nights, DateTime? NavigatedUtc, bool Adjusted,
                                  DateTime? SelectedUtc, double? SelectedMinutes, DateTime StartUtc,
                                  DateTime EndUtc, double DurationMinutes,

@@ -51,6 +51,12 @@
       "jupiter": true, "northernLimit": true, "singleStar": true,
       "proximity": true, "cancelled": true, "targetLimit": true
     },
+    "warmup": {
+      "plannerOrder": [0, 1, 2, 3, 4, 5, 6, 7, -1, 8, -2],
+      "missing": [-1, 8, -2], "viewerRemaining": [4, 5],
+      "bounded": true, "recentered": true,
+      "singleNightCounts": [1, 21, 41, 61], "sevenNightCounts": [7, 27, 47, 67]
+    },
     "riseSetMinutes": [
       "sunset 2026-03-28T17:22Z",
       "sunrise 2026-03-29T04:50Z",

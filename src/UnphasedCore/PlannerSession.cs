@@ -71,6 +71,17 @@ public readonly record struct PlannerSession
 
     public PlannerSession MoveDays(int days) => GoTo(FirstNight.AddDays(days));
 
+    /// <summary>Step within the dates supported by the Planner entry controls.</summary>
+    public PlannerSession StepLocalDay(int step, out bool adjusted)
+    {
+        if (step is not (-1 or 1))
+            throw new ArgumentOutOfRangeException(nameof(step));
+        adjusted = false;
+        int day = FirstNight.DayNumber + step;
+        return day >= new DateOnly(2, 1, 1).DayNumber && day <= new DateOnly(9998, 12, 31).DayNumber
+            ? NavigateLocal(DateOnly.FromDayNumber(day), out adjusted) : this;
+    }
+
     public PlannerSession WithZone(TimeZoneInfo zone) => GoTo(FirstNight, zone);
 
     /// <summary>Either keep the chart anchored, or shift the fewest nights to retain the instant.</summary>
