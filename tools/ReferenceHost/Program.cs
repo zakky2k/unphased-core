@@ -76,16 +76,7 @@ try {
     if (args is not ["run", var path])
         throw new ArgumentException("Usage: Unphased.ReferenceHost run <scenario.json>");
 
-    var request = JsonSerializer.Deserialize<Scenario>(File.ReadAllText(path), json)
-        ?? throw new JsonException("Expected a scenario object.");
-    if (request.ScenarioId is not ("planner.observing-night" or "planner.session" or "planner.chart"))
-        throw new ArgumentException("Unsupported Planner scenario.");
-    if (request.ClockUtc.Kind != DateTimeKind.Utc)
-        throw new ArgumentException("Use UTC timestamps ending in Z.");
-    if (request.Nights is < 1 or > 7)
-        throw new ArgumentException("Use 1 to 7 nights.");
-
-    var zone = TimeZoneInfo.FindSystemTimeZoneById(request.Site.TimeZone);
+    using var document = JsonDocument.Parse(File.ReadAllText(path));
     var core = typeof(ObservingNight).Assembly;
     using var file = File.OpenRead(core.Location);
     var runtime = new {
@@ -94,6 +85,20 @@ try {
         core = core.GetName().Name,
         coreSha256 = Convert.ToHexStringLower(SHA256.HashData(file))
     };
+    if (document.RootElement.TryGetProperty("scenario", out var scenario) && scenario.ValueEquals("atlas.tiles")) {
+        var result = TileScenario.Run(document.RootElement, json, runtime);
+        return Write(result.Code, result.Report);
+    }
+    var request = document.RootElement.Deserialize<Scenario>(json)
+        ?? throw new JsonException("Expected a scenario object.");
+    if (request.ScenarioId is not ("planner.observing-night" or "planner.session" or "planner.chart"))
+        throw new ArgumentException("Unsupported scenario.");
+    if (request.ClockUtc.Kind != DateTimeKind.Utc)
+        throw new ArgumentException("Use UTC timestamps ending in Z.");
+    if (request.Nights is < 1 or > 7)
+        throw new ArgumentException("Use 1 to 7 nights.");
+
+    var zone = TimeZoneInfo.FindSystemTimeZoneById(request.Site.TimeZone);
     if (request.ScenarioId == "planner.session")
         return RunSession(request, zone, runtime);
     if (request.ScenarioId == "planner.chart") {
