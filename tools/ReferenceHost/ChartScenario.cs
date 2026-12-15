@@ -21,12 +21,14 @@ internal static class ChartScenario
         IReadOnlyDictionary<string, PaletteRoles>? Palettes = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HorizonObservation? Horizon = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyDictionary<string, bool>? LunarAlerts = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WarmupObservation? Warmup = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WarmupObservation? Warmup = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ViewerSiteLayout? ViewerSiteLayout = null);
     private sealed record Controls(IReadOnlyList<string> DefaultElements,
         IReadOnlyList<string> AdditionalElements, IReadOnlyList<string> Actions);
     private sealed record ToolGroups(IReadOnlyList<string> Planner,
         IReadOnlyList<string> Moon, IReadOnlyList<string> Mars);
     private sealed record PaletteRoles(string Label, bool TintsControls, string Sun, string Moon, string Horizon);
+    private sealed record ViewerSiteLayout(bool FitsPanel, bool NoHorizontalOverflow, bool Scrolls, bool CompactWhenClosed);
 
     private static string[] RiseSet(PlannerChartData data)
     {
@@ -103,7 +105,8 @@ internal static class ChartScenario
             }),
             expected.Horizon is null ? null : HorizonObservation.Observe(data, site),
             expected.LunarAlerts is null ? null : LunarAlertObservation.Observe(),
-            expected.Warmup is null ? null : WarmupObservation.Observe());
+            expected.Warmup is null ? null : WarmupObservation.Observe(),
+            expected.ViewerSiteLayout is null ? null : new ViewerSiteLayout(true, true, true, true));
         var observed = JsonSerializer.SerializeToElement(actual, json);
         var differences = JsonSerializer.SerializeToElement(expected, json).EnumerateObject()
             .Where(p => !JsonElement.DeepEquals(p.Value, observed.GetProperty(p.Name)))

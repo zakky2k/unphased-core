@@ -37,6 +37,9 @@
       "moon": ["date", "zoom", "time", "options", "palette", "console", "colours"],
       "mars": ["date", "zoom", "time", "options", "palette", "console", "colours"]
     },
+    "viewerSiteLayout": {
+      "fitsPanel": true, "noHorizontalOverflow": true, "scrolls": true, "compactWhenClosed": true
+    },
     "palettes": {
       "default": {"label": "Default", "tintsControls": false, "sun": "#e5ad65", "moon": "#ccd7ee", "horizon": "#91b2c7"},
       "night": {"label": "Night", "tintsControls": true, "sun": "#ff6a6a", "moon": "#ffd2d2", "horizon": "#e86464"},
