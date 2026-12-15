@@ -35,6 +35,36 @@
       0
     ],
     "seriesSha256": "0d5ce4a16649a7613ba354eddffe7d9270075f1a79ada1f87533cf95c85e7f83",
-    "windowsSha256": "456df0f5a38f204e65749cc7447d36da19244233317447e74c9c928d5aadfdfd"
+    "windowsSha256": "456df0f5a38f204e65749cc7447d36da19244233317447e74c9c928d5aadfdfd",
+    "riseSetMinutes": [
+      "sunset 2026-10-22T15:51Z",
+      "sunrise 2026-10-23T05:42Z",
+      "moonrise 2026-10-22T14:26Z",
+      "moonset 2026-10-23T02:00Z",
+      "sunset 2026-10-23T15:49Z",
+      "sunrise 2026-10-24T05:44Z",
+      "moonrise 2026-10-23T14:40Z",
+      "moonset 2026-10-24T03:17Z",
+      "sunset 2026-10-24T15:48Z",
+      "sunrise 2026-10-25T05:45Z",
+      "moonrise 2026-10-24T14:54Z",
+      "moonset 2026-10-25T04:38Z",
+      "sunset 2026-10-25T15:46Z",
+      "sunrise 2026-10-26T05:47Z",
+      "moonrise 2026-10-25T15:11Z",
+      "moonset 2026-10-26T06:03Z",
+      "sunset 2026-10-26T15:44Z",
+      "sunrise 2026-10-27T05:49Z",
+      "moonrise 2026-10-26T15:33Z",
+      "moonset 2026-10-27T07:31Z",
+      "sunset 2026-10-27T15:42Z",
+      "sunrise 2026-10-28T05:50Z",
+      "moonrise 2026-10-27T16:02Z",
+      "moonset 2026-10-28T08:57Z",
+      "sunset 2026-10-28T15:40Z",
+      "sunrise 2026-10-29T05:52Z",
+      "moonrise 2026-10-28T16:43Z",
+      "moonset 2026-10-29T10:14Z"
+    ]
   }
 }

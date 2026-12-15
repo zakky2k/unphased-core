@@ -2,8 +2,10 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Zakfo.Unphased.Core;
 
 internal static class ChartScenario
@@ -11,7 +13,27 @@ internal static class ChartScenario
     private sealed record Coordinates(double Latitude, double Longitude, double Elevation);
     private sealed record Observation(DateOnly FirstNight, DateTime StartUtc, DateTime EndUtc,
         int DurationMinutes, int Samples, int[] DarkMinutes, int[] MoonlessMinutes,
-        string SeriesSha256, string WindowsSha256);
+        string SeriesSha256, string WindowsSha256,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? RiseSetMinutes = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Controls? ChartControls = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ToolGroups? ToolGroups = null);
+    private sealed record Controls(IReadOnlyList<string> DefaultElements,
+        IReadOnlyList<string> AdditionalElements, IReadOnlyList<string> Actions);
+    private sealed record ToolGroups(IReadOnlyList<string> Planner,
+        IReadOnlyList<string> Moon, IReadOnlyList<string> Mars);
+
+    private static string[] RiseSet(PlannerChartData data)
+    {
+        static string Event(string name, DateTimeOffset instant) =>
+            name + " " + instant.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture);
+
+        return data.Days.SelectMany(day => {
+            var p = day.Payload;
+            return new[] { Event("sunset", p.Sunset), Event("sunrise", p.Sunrise) }
+                .Concat(p.Moon.Rise.Where(t => t >= p.FrameNoon && t < day.NextNoon).Select(t => Event("moonrise", t)))
+                .Concat(p.Moon.Set.Where(t => t >= p.FrameNoon && t < day.NextNoon).Select(t => Event("moonset", t)));
+        }).ToArray();
+    }
 
     public static (int Code, object Report) Run(Scenario request, TimeZoneInfo zone,
                                                 JsonSerializerOptions json, object runtime)
@@ -63,7 +85,12 @@ internal static class ChartScenario
         var actual = new Observation(initialNight, data.Interval.StartUtc.UtcDateTime,
             data.Interval.EndUtc.UtcDateTime, checked((int)data.Interval.DurationMinutes), series.Length,
             data.Days.Select(d => d.Windows.DarkMinutes).ToArray(),
-            data.Days.Select(d => d.Windows.MoonlessMinutes).ToArray(), Hash(series), Hash(windows));
+            data.Days.Select(d => d.Windows.MoonlessMinutes).ToArray(), Hash(series), Hash(windows),
+            expected.RiseSetMinutes is null ? null : RiseSet(data),
+            expected.ChartControls is null ? null : new Controls(PlannerChartControls.DefaultElements,
+                PlannerChartControls.AdditionalElements, PlannerChartControls.Actions),
+            expected.ToolGroups is null ? null : new ToolGroups(AtlasToolGroups.Planner,
+                AtlasToolGroups.Viewer, AtlasToolGroups.Viewer));
         var observed = JsonSerializer.SerializeToElement(actual, json);
         var differences = JsonSerializer.SerializeToElement(expected, json).EnumerateObject()
             .Where(p => !JsonElement.DeepEquals(p.Value, observed.GetProperty(p.Name)))

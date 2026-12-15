@@ -23,6 +23,25 @@
       0
     ],
     "seriesSha256": "5f57a575b2bfc50a99fbdaa51bf745994e8386156ea2043ef21fc5b5b2187712",
-    "windowsSha256": "5fbdc0331930d679ca0a242f88d0f5e529ec857c99341668f4f590854eef119e"
+    "windowsSha256": "5fbdc0331930d679ca0a242f88d0f5e529ec857c99341668f4f590854eef119e",
+    "chartControls": {
+      "defaultElements": ["sun-curve", "sun-glyph", "sun-label", "moon-curve", "moon-glyph", "moon-label",
+        "planet-curve", "planet-glyph", "planet-label", "target-curve", "target-glyph", "target-label",
+        "sunrise", "sunset", "moonrise", "moonset"],
+      "additionalElements": ["custom-horizon", "horizon-reference", "lunar-occultations", "deep-sky-proximity",
+        "find-occultation", "measure-scrub"],
+      "actions": ["all", "none", "default", "print"]
+    },
+    "toolGroups": {
+      "planner": ["date", "zoom", "time", "overlays", "chart-elements", "palette"],
+      "moon": ["date", "zoom", "time", "options", "palette", "console", "colours"],
+      "mars": ["date", "zoom", "time", "options", "palette", "console", "colours"]
+    },
+    "riseSetMinutes": [
+      "sunset 2026-03-28T17:22Z",
+      "sunrise 2026-03-29T04:50Z",
+      "moonrise 2026-03-28T12:09Z",
+      "moonset 2026-03-29T03:25Z"
+    ]
   }
 }
