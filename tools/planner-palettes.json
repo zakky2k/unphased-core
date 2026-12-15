@@ -1,0 +1,41 @@
+{
+  "default": {
+    "label": "Default",
+    "tintsControls": false,
+    "sun": "#e5ad65",
+    "moon": "#ccd7ee",
+    "horizon": "#91b2c7",
+    "canvas": "#101d2d",
+    "grid": "#3b4b5a",
+    "ink": "#b9ccdc",
+    "chip": "#0e1925",
+    "scrub": "#ffffff",
+    "twilight": ["#554d40", "#383c48", "#28334b", "#1b2b42"]
+  },
+  "night": {
+    "label": "Night",
+    "tintsControls": true,
+    "sun": "#ff6a6a",
+    "moon": "#ffd2d2",
+    "horizon": "#e86464",
+    "canvas": "#140404",
+    "grid": "#5c1a1a",
+    "ink": "#ff6a6a",
+    "chip": "#200808",
+    "scrub": "#ff3b3b",
+    "twilight": ["#432018", "#392019", "#2f100d", "#230807"]
+  },
+  "enhanced": {
+    "label": "Enhanced",
+    "tintsControls": false,
+    "sun": "#f5b942",
+    "moon": "#9bd0f5",
+    "horizon": "#45d0a0",
+    "canvas": "#0b1020",
+    "grid": "#2c3a5c",
+    "ink": "#e8eef7",
+    "chip": "#1a2338",
+    "scrub": "#ff8a5c",
+    "twilight": ["#16233f", "#121c33", "#0e1628", "#0b1020"]
+  }
+}

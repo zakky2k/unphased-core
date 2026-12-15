@@ -37,6 +37,11 @@
       "moon": ["date", "zoom", "time", "options", "palette", "console", "colours"],
       "mars": ["date", "zoom", "time", "options", "palette", "console", "colours"]
     },
+    "palettes": {
+      "default": {"label": "Default", "tintsControls": false, "sun": "#e5ad65", "moon": "#ccd7ee", "horizon": "#91b2c7"},
+      "night": {"label": "Night", "tintsControls": true, "sun": "#ff6a6a", "moon": "#ffd2d2", "horizon": "#e86464"},
+      "enhanced": {"label": "Enhanced", "tintsControls": false, "sun": "#f5b942", "moon": "#9bd0f5", "horizon": "#45d0a0"}
+    },
     "riseSetMinutes": [
       "sunset 2026-03-28T17:22Z",
       "sunrise 2026-03-29T04:50Z",
