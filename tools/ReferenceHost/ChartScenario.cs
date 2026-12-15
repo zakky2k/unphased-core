@@ -18,7 +18,8 @@ internal static class ChartScenario
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Controls? ChartControls = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ToolGroups? ToolGroups = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        IReadOnlyDictionary<string, PaletteRoles>? Palettes = null);
+        IReadOnlyDictionary<string, PaletteRoles>? Palettes = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] HorizonObservation? Horizon = null);
     private sealed record Controls(IReadOnlyList<string> DefaultElements,
         IReadOnlyList<string> AdditionalElements, IReadOnlyList<string> Actions);
     private sealed record ToolGroups(IReadOnlyList<string> Planner,
@@ -97,7 +98,8 @@ internal static class ChartScenario
             expected.Palettes is null ? null : PlannerPalettes.All.ToDictionary(pair => pair.Key, pair => {
                 var preset = pair.Value;
                 return new PaletteRoles(preset.Label, preset.TintsControls, preset.Sun, preset.Moon, preset.Horizon);
-            }));
+            }),
+            expected.Horizon is null ? null : HorizonObservation.Observe(data, site));
         var observed = JsonSerializer.SerializeToElement(actual, json);
         var differences = JsonSerializer.SerializeToElement(expected, json).EnumerateObject()
             .Where(p => !JsonElement.DeepEquals(p.Value, observed.GetProperty(p.Name)))
