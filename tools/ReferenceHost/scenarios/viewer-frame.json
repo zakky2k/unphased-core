@@ -1,0 +1,348 @@
+{
+  "scenario": "viewer.frame",
+  "cases": [
+    {
+      "id": "moon-fallback",
+      "request": {
+        "id": "frame-1",
+        "body": "moon",
+        "cacheId": "compact-moon",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "photo",
+        "viewport": {
+          "width": 800,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": false,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-1",
+      "cancelled": false,
+      "completed": true,
+      "photoBackend": "GPU",
+      "shadowBackend": "CPU",
+      "fallback": "adapter-unavailable",
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": true,
+        "accepted": true,
+        "unixMs": 1769587200000,
+        "cacheId": "compact-moon",
+        "phase": "settled",
+        "width": 800,
+        "height": 640,
+        "photoBackend": "GPU",
+        "shadowBackend": "CPU",
+        "fallback": "adapter-unavailable",
+        "elapsedMs": 12.5
+      }
+    },
+    {
+      "id": "mars-preview",
+      "request": {
+        "id": "frame-1",
+        "body": "mars",
+        "cacheId": "standard-jezero",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "globe",
+        "viewport": {
+          "width": 800,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": true,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-1",
+      "cancelled": false,
+      "completed": true,
+      "photoBackend": "CPU",
+      "shadowBackend": null,
+      "fallback": null,
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": true,
+        "accepted": true,
+        "unixMs": 1769587200000,
+        "cacheId": "standard-jezero",
+        "phase": "preview",
+        "width": 800,
+        "height": 640,
+        "photoBackend": "CPU",
+        "shadowBackend": null,
+        "fallback": null,
+        "elapsedMs": 12.5
+      }
+    },
+    {
+      "id": "stale-frame",
+      "request": {
+        "id": "frame-1",
+        "body": "moon",
+        "cacheId": "compact-moon",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "photo",
+        "viewport": {
+          "width": 800,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": false,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-2",
+      "cancelled": false,
+      "completed": true,
+      "photoBackend": "GPU",
+      "shadowBackend": "CPU",
+      "fallback": "adapter-unavailable",
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": true,
+        "accepted": false,
+        "unixMs": 1769587200000,
+        "cacheId": "compact-moon",
+        "phase": "settled",
+        "width": 800,
+        "height": 640,
+        "photoBackend": "GPU",
+        "shadowBackend": "CPU",
+        "fallback": "adapter-unavailable",
+        "elapsedMs": 12.5
+      }
+    },
+    {
+      "id": "cancelled-frame",
+      "request": {
+        "id": "frame-1",
+        "body": "moon",
+        "cacheId": "compact-moon",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "photo",
+        "viewport": {
+          "width": 800,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": false,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-1",
+      "cancelled": true,
+      "completed": true,
+      "photoBackend": "GPU",
+      "shadowBackend": "CPU",
+      "fallback": "adapter-unavailable",
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": true,
+        "accepted": false,
+        "unixMs": 1769587200000,
+        "cacheId": "compact-moon",
+        "phase": "settled",
+        "width": 800,
+        "height": 640,
+        "photoBackend": "GPU",
+        "shadowBackend": "CPU",
+        "fallback": "adapter-unavailable",
+        "elapsedMs": 12.5
+      }
+    },
+    {
+      "id": "unfinished-frame",
+      "request": {
+        "id": "frame-1",
+        "body": "moon",
+        "cacheId": "compact-moon",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "photo",
+        "viewport": {
+          "width": 800,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": false,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-1",
+      "cancelled": false,
+      "completed": false,
+      "photoBackend": "GPU",
+      "shadowBackend": "CPU",
+      "fallback": "adapter-unavailable",
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": true,
+        "accepted": false,
+        "unixMs": 1769587200000,
+        "cacheId": "compact-moon",
+        "phase": "settled",
+        "width": 800,
+        "height": 640,
+        "photoBackend": "GPU",
+        "shadowBackend": "CPU",
+        "fallback": "adapter-unavailable",
+        "elapsedMs": 12.5
+      }
+    },
+    {
+      "id": "bad-viewport",
+      "request": {
+        "id": "frame-1",
+        "body": "moon",
+        "cacheId": "compact-moon",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "photo",
+        "viewport": {
+          "width": 0,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": false,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-1",
+      "cancelled": false,
+      "completed": true,
+      "photoBackend": "GPU",
+      "shadowBackend": "CPU",
+      "fallback": "adapter-unavailable",
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": false,
+        "accepted": false,
+        "unixMs": 1769587200000,
+        "cacheId": "compact-moon",
+        "phase": "settled",
+        "width": 0,
+        "height": 640,
+        "photoBackend": "GPU",
+        "shadowBackend": "CPU",
+        "fallback": "adapter-unavailable",
+        "elapsedMs": 12.5
+      }
+    },
+    {
+      "id": "bad-mode",
+      "request": {
+        "id": "frame-1",
+        "body": "mars",
+        "cacheId": "compact-moon",
+        "instant": "2026-01-28T09:00:00+01:00",
+        "site": {
+          "lat": 50.0755,
+          "lon": 14.4378,
+          "elev": 0
+        },
+        "mode": "atlas",
+        "viewport": {
+          "width": 800,
+          "height": 640,
+          "scale": 1.25,
+          "zoom": 2,
+          "panX": 0.25,
+          "panY": -0.15,
+          "latitude": null,
+          "longitude": null
+        },
+        "horizonUp": true,
+        "preview": false,
+        "useGpu": true,
+        "fullResolutionShadows": true
+      },
+      "activeId": "frame-1",
+      "cancelled": false,
+      "completed": true,
+      "photoBackend": "GPU",
+      "shadowBackend": "CPU",
+      "fallback": "adapter-unavailable",
+      "elapsedMs": 12.5,
+      "expected": {
+        "valid": false,
+        "accepted": false,
+        "unixMs": 1769587200000,
+        "cacheId": "compact-moon",
+        "phase": "settled",
+        "width": 800,
+        "height": 640,
+        "photoBackend": "GPU",
+        "shadowBackend": "CPU",
+        "fallback": "adapter-unavailable",
+        "elapsedMs": 12.5
+      }
+    }
+  ]
+}
