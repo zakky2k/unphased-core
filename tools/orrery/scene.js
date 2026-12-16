@@ -303,13 +303,14 @@ async function startScene() {
   let bodyMatches = [];
   let bodyIndex = -1;
 
+  const monthsPerStep = {month: 1, year: 12, '10 years': 120, '100 years': 1200};
   function addSteps(time, amount) {
     if (unit === 'hour') return time + amount * day / 24;
     if (unit === 'day') return time + amount * day;
     const target = new Date(time);
     const originalDay = target.getUTCDate();
     target.setUTCDate(1);
-    target.setUTCMonth(target.getUTCMonth() + amount * (unit === 'year' ? 12 : 1));
+    target.setUTCMonth(target.getUTCMonth() + amount * monthsPerStep[unit]);
     const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
     target.setUTCDate(Math.min(originalDay, lastDay));
     return target.getTime();
@@ -1568,6 +1569,7 @@ async function startScene() {
     lastSent = at;
     bridge.postMessage({revision, state: {
       utc: Math.round(instant), playing: !!playback, rate, unit, tick: tickIndex(), ticks: ticks.length - 1,
+      firstUtc: Math.round(ticks[0]), lastUtc: Math.round(ticks.at(-1)),
       view, focus: focus?.name ?? null, selected: selected?.name ?? null, status, readout, message,
       site: view === 'observer' ? siteLabel : '', zoom: zoomState,
       camera: {yaw, pitch, distance, opticalZoom, observerOpticalLimit, autoFitWhole},
