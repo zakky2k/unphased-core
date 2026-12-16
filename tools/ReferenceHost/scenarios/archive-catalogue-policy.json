@@ -1,0 +1,18 @@
+{"scenario":"archive.catalogue-policy","cases":[
+{"id": "moon-upgrade", "body": "moon", "provider": "sample", "actions": [], "overlay": false, "busy": false, "expected": ["moon:sample", "active", "show", "off", "ok"]},
+{"id": "moon-hide", "body": "moon", "provider": "sample", "actions": ["hide"], "overlay": true, "busy": false, "expected": ["moon:sample", "active", "hide", "on", "ok"]},
+{"id": "moon-restore", "body": "moon", "provider": "sample", "actions": ["hide", "show"], "overlay": false, "busy": false, "expected": ["moon:sample", "active", "show", "off", "ok"]},
+{"id": "moon-remove", "body": "moon", "provider": "sample", "actions": ["unregister"], "overlay": true, "busy": false, "expected": ["moon:sample", "inactive", "show", "on", "ok"]},
+{"id": "moon-duplicate", "body": "moon", "provider": "sample", "actions": ["register", "register"], "overlay": false, "busy": false, "expected": ["moon:sample", "active", "show", "off", "ok"]},
+{"id": "moon-recover", "body": "moon", "provider": "sample", "actions": ["hide", "unregister", "register"], "overlay": true, "busy": false, "expected": ["moon:sample", "active", "hide", "on", "ok"]},
+{"id": "moon-busy", "body": "moon", "provider": "sample", "actions": ["unregister"], "overlay": false, "busy": true, "expected": ["moon:sample", "active", "show", "off", "busy"]},
+{"id": "moon-invalid", "body": "moon", "provider": "sample", "actions": ["unregister", "show"], "overlay": false, "busy": false, "expected": ["moon:sample", "inactive", "show", "off", "invalid"]},
+{"id": "mars-upgrade", "body": "mars", "provider": "sample", "actions": [], "overlay": false, "busy": false, "expected": ["mars:sample", "active", "show", "off", "ok"]},
+{"id": "mars-hide", "body": "mars", "provider": "sample", "actions": ["hide"], "overlay": true, "busy": false, "expected": ["mars:sample", "active", "hide", "on", "ok"]},
+{"id": "mars-restore", "body": "mars", "provider": "sample", "actions": ["hide", "show"], "overlay": false, "busy": false, "expected": ["mars:sample", "active", "show", "off", "ok"]},
+{"id": "mars-remove", "body": "mars", "provider": "sample", "actions": ["unregister"], "overlay": true, "busy": false, "expected": ["mars:sample", "inactive", "show", "on", "ok"]},
+{"id": "mars-duplicate", "body": "mars", "provider": "sample", "actions": ["register", "register"], "overlay": false, "busy": false, "expected": ["mars:sample", "active", "show", "off", "ok"]},
+{"id": "mars-recover", "body": "mars", "provider": "sample", "actions": ["hide", "unregister", "register"], "overlay": true, "busy": false, "expected": ["mars:sample", "active", "hide", "on", "ok"]},
+{"id": "mars-busy", "body": "mars", "provider": "sample", "actions": ["unregister"], "overlay": false, "busy": true, "expected": ["mars:sample", "active", "show", "off", "busy"]},
+{"id": "mars-invalid", "body": "mars", "provider": "sample", "actions": ["unregister", "show"], "overlay": false, "busy": false, "expected": ["mars:sample", "inactive", "show", "off", "invalid"]}
+]}

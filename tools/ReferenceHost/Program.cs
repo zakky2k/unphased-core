@@ -109,6 +109,10 @@ try {
         var result = OrreryScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("archive.catalogue-policy")) {
+        var result = CatalogueScenario.Run(document.RootElement, json, runtime);
+        return Write(result.Code, result.Report);
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("observing.clock-source")) {
         var result = ClockScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
