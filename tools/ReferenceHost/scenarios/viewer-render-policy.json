@@ -1,0 +1,20 @@
+{
+  "scenario": "viewer.render-policy",
+  "cases": [
+    {"id":"cpu-only", "input":{"useGpu":false,"adapter":"initializing"}, "expected":{"backend":"CPU","reason":null}},
+    {"id":"missing-data", "input":{"active":false}, "expected":{"backend":null,"reason":null}},
+    {"id":"unsupported-stage", "input":{"supported":false}, "expected":{"backend":"CPU","reason":"stage-unsupported"}},
+    {"id":"motion-or-quality-excluded", "input":{"eligible":false}, "expected":{"backend":"CPU","reason":"workload-ineligible"}},
+    {"id":"initializing", "input":{"adapter":"initializing"}, "expected":{"backend":"CPU","reason":"adapter-initializing"}},
+    {"id":"unavailable", "input":{"adapter":"unavailable"}, "expected":{"backend":"CPU","reason":"adapter-unavailable"}},
+    {"id":"cooldown", "input":{"adapter":"cooldown"}, "expected":{"backend":"CPU","reason":"adapter-cooldown"}},
+    {"id":"budget-missing", "input":{"requiredBytes":64}, "expected":{"backend":"CPU","reason":"budget-unavailable"}},
+    {"id":"budget-below", "input":{"requiredBytes":64,"availableBytes":63}, "expected":{"backend":"CPU","reason":"budget-insufficient"}},
+    {"id":"budget-exact", "input":{"requiredBytes":64,"availableBytes":64}, "expected":{"backend":"GPU","reason":null}},
+    {"id":"recoverable-allocation-failure", "input":{"usedGpu":false,"failure":"allocation-failed"}, "expected":{"backend":"CPU","reason":"allocation-failed"}},
+    {"id":"recoverable-render-failure", "input":{"usedGpu":false}, "expected":{"backend":"CPU","reason":"gpu-render-failed"}},
+    {"id":"gpu-recovery", "input":{}, "expected":{"backend":"GPU","reason":null}},
+    {"id":"cancelled-before-admission", "input":{"current":false}, "expected":{"backend":null,"reason":"cancelled"}},
+    {"id":"superseded-during-gpu-failure", "input":{"usedGpu":false,"completedCurrent":false}, "expected":{"backend":null,"reason":"cancelled"}}
+  ]
+}

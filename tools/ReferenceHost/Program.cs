@@ -93,6 +93,10 @@ try {
         var result = FrameScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.render-policy")) {
+        var result = RenderPolicyScenario.Run(document.RootElement, json, runtime);
+        return Write(result.Code, result.Report);
+    }
     var request = document.RootElement.Deserialize<Scenario>(json)
         ?? throw new JsonException("Expected a scenario object.");
     if (request.ScenarioId is not ("planner.observing-night" or "planner.session" or "planner.chart"))
