@@ -89,6 +89,19 @@ try {
         var result = TileScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.mercury-grid")) {
+        var gridErrors = new List<string>();
+        foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {
+            var gridCell = MercuryGrid.Cell(row[0].GetDouble(), row[1].GetDouble(), 8, 4);
+            if (gridCell != (row[2].GetInt32(), row[3].GetInt32())) gridErrors.Add(row.ToString());
+        }
+        var frame = new ViewerRenderRequest("trial", "mercury", "fixture", DateTimeOffset.UnixEpoch,
+            new Site(0, 0, 0), "globe", new ViewerViewport(512, 512, 1, 1, 0, 0, null, null),
+            false, false, false, false);
+        if (!frame.IsValid || (frame with { Mode = "photo" }).IsValid || (frame with { HorizonUp = true }).IsValid)
+            gridErrors.Add("Mercury frame modes");
+        return Write(gridErrors.Count == 0 ? 0 : 1, new { scenario, gridErrors, runtime });
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.frame")) {
         var result = FrameScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
