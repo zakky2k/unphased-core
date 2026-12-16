@@ -432,7 +432,14 @@ async function startScene() {
     }
     seek(value);
   });
-  bind('now', 'click', () => seek(Date.now()));
+  bind('now', 'click', async () => {
+    if (dock) return seek(Date.now());
+    const previous = playback, before = instant;
+    try {
+      const now = await clockSession.serverNow();
+      if (previous === playback && (previous || before === instant)) seek(now);
+    } catch (error) { notify(error.message); }
+  });
   bind('back', 'click', () => {
     pause();
     seek(addSteps(instant, -1));

@@ -1,0 +1,155 @@
+{
+  "scenario": "observing.clock-source",
+  "cases": [
+    {
+      "id": "midnight",
+      "now": "2026-12-14T23:47:21Z",
+      "server": "Europe/Prague",
+      "override": null,
+      "selected": null,
+      "expected": [
+        "Europe/Prague",
+        "2026-12-15",
+        "Local: 00:47 (UTC+01:00)",
+        "UTC: 23:47",
+        "2026-12-15"
+      ]
+    },
+    {
+      "id": "utc",
+      "now": "2026-12-14T23:47:21Z",
+      "server": "Europe/Prague",
+      "override": "UTC",
+      "selected": null,
+      "expected": [
+        "UTC",
+        "2026-12-14",
+        "Local: 23:47 (UTC+00:00)",
+        "UTC: 23:47",
+        "2026-12-15"
+      ]
+    },
+    {
+      "id": "arizona",
+      "now": "2026-12-14T23:47:21Z",
+      "server": "Europe/Prague",
+      "override": "America/Phoenix",
+      "selected": null,
+      "expected": [
+        "America/Phoenix",
+        "2026-12-14",
+        "Local: 16:47 (UTC-07:00)",
+        "UTC: 23:47",
+        "2026-12-15"
+      ]
+    },
+    {
+      "id": "nepal",
+      "now": "2026-12-14T23:47:21Z",
+      "server": "Europe/Prague",
+      "override": "Asia/Kathmandu",
+      "selected": null,
+      "expected": [
+        "Asia/Kathmandu",
+        "2026-12-15",
+        "Local: 05:32 (UTC+05:45)",
+        "UTC: 23:47",
+        "2026-12-15"
+      ]
+    },
+    {
+      "id": "india",
+      "now": "2026-12-14T23:47:21Z",
+      "server": "Europe/Prague",
+      "override": "Asia/Kolkata",
+      "selected": null,
+      "expected": [
+        "Asia/Kolkata",
+        "2026-12-15",
+        "Local: 05:17 (UTC+05:30)",
+        "UTC: 23:47",
+        "2026-12-15"
+      ]
+    },
+    {
+      "id": "selected",
+      "now": "2026-12-14T23:47:21Z",
+      "server": "Europe/Prague",
+      "override": null,
+      "selected": "2026-07-01T10:00:00Z",
+      "expected": [
+        "Europe/Prague",
+        "2026-07-01",
+        "Local: 12:00 (UTC+02:00)",
+        "UTC: 10:00",
+        "2026-07-02"
+      ]
+    },
+    {
+      "id": "dst-0",
+      "now": "2026-03-29T00:30:00Z",
+      "server": "UTC",
+      "override": "Europe/Prague",
+      "selected": null,
+      "expected": [
+        "Europe/Prague",
+        "2026-03-29",
+        "Local: 01:30 (UTC+01:00)",
+        "UTC: 00:30",
+        "2026-03-29"
+      ]
+    },
+    {
+      "id": "dst-1",
+      "now": "2026-03-29T01:30:00Z",
+      "server": "UTC",
+      "override": "Europe/Prague",
+      "selected": null,
+      "expected": [
+        "Europe/Prague",
+        "2026-03-29",
+        "Local: 03:30 (UTC+02:00)",
+        "UTC: 01:30",
+        "2026-03-29"
+      ]
+    },
+    {
+      "id": "dst-2",
+      "now": "2026-10-25T00:30:00Z",
+      "server": "UTC",
+      "override": "Europe/Prague",
+      "selected": null,
+      "expected": [
+        "Europe/Prague",
+        "2026-10-25",
+        "Local: 02:30 (UTC+02:00)",
+        "UTC: 00:30",
+        "2026-10-25"
+      ]
+    },
+    {
+      "id": "dst-3",
+      "now": "2026-10-25T01:30:00Z",
+      "server": "UTC",
+      "override": "Europe/Prague",
+      "selected": null,
+      "expected": [
+        "Europe/Prague",
+        "2026-10-25",
+        "Local: 02:30 (UTC+01:00)",
+        "UTC: 01:30",
+        "2026-10-25"
+      ]
+    },
+    {
+      "id": "max",
+      "now": "9998-12-31T12:00:00Z",
+      "server": "Europe/Prague",
+      "override": null,
+      "selected": null,
+      "expected": [
+        "out-of-range"
+      ]
+    }
+  ]
+}
