@@ -8,5 +8,6 @@
   <ItemGroup>
     <PackageReference Include="CosineKitty.AstronomyEngine" Version="2.1.19" />
     <EmbeddedResource Include="../../tools/planner-palettes.json" LogicalName="PlannerPalettes.json" />
+    <EmbeddedResource Include="../../tools/viewer-display-settings.json" LogicalName="ViewerDisplaySettings.json" />
   </ItemGroup>
 </Project>

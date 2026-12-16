@@ -93,6 +93,10 @@ try {
         var result = FrameScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.display-settings")) {
+        var result = ViewerDisplayScenario.Run(document.RootElement, json, runtime);
+        return Write(result.Code, result.Report);
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.render-policy")) {
         var result = RenderPolicyScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
