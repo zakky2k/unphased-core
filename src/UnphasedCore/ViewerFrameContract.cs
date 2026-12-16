@@ -23,7 +23,7 @@ public readonly record struct ViewerRenderRequest(string? Id, string Body, strin
         && double.IsFinite(Site.Elev) && Site.Lat is >= -90 and <= 90 && Site.Lon is >= -180 and <= 180
         && (Body == "moon" && Mode is "atlas" or "photo" or "globe"
             || Body == "mars" && Mode is "photo" or "globe"
-            || Body == "mercury" && Mode == "globe" && !HorizonUp);
+            || Body == "mercury" && (Mode == "photo" || Mode == "globe" && !HorizonUp));
 }
 
 /// <summary>Frame evidence independent of the image representation used by the host.</summary>

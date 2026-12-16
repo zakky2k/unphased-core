@@ -62,6 +62,9 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateMars(DateTimeOffset instant, Site site, out double solarRadius, bool globe = false) =>
         CalculateBody(instant, site, Body.Mars, out solarRadius, globe);
 
+    public static LunarAtlasGeometry CalculateMercury(DateTimeOffset instant, Site site, out double solarRadius) =>
+        CalculateBody(instant, site, Body.Mercury, out solarRadius);
+
     private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);

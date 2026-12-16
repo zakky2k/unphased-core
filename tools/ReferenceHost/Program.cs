@@ -98,7 +98,9 @@ try {
         var frame = new ViewerRenderRequest("trial", "mercury", "fixture", DateTimeOffset.UnixEpoch,
             new Site(0, 0, 0), "globe", new ViewerViewport(512, 512, 1, 1, 0, 0, null, null),
             false, false, false, false);
-        if (!frame.IsValid || (frame with { Mode = "photo" }).IsValid || (frame with { HorizonUp = true }).IsValid)
+        var photoFrame = frame with { Mode = "photo" };
+        if (!frame.IsValid || (frame with { HorizonUp = true }).IsValid || !photoFrame.IsValid
+            || !(photoFrame with { HorizonUp = true }).IsValid || (frame with { Mode = "atlas" }).IsValid)
             gridErrors.Add("Mercury frame modes");
         return Write(gridErrors.Count == 0 ? 0 : 1, new { scenario, gridErrors, runtime });
     }
