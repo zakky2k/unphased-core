@@ -1,0 +1,706 @@
+{
+  "scenario": "orrery.ephemeris",
+  "source": "https://ssd-api.jpl.nasa.gov/doc/horizons.html",
+  "vectors": [
+    {
+      "id": "sun-1900",
+      "body": "Sun",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 10, DE441"
+    },
+    {
+      "id": "sun-2000",
+      "body": "Sun",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 10, DE441"
+    },
+    {
+      "id": "sun-2100",
+      "body": "Sun",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 10, DE441"
+    },
+    {
+      "id": "mercury-1900",
+      "body": "Mercury",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": -0.3873787229866075,
+        "y": -0.1626540924637045,
+        "z": 0.02239022065926362
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 199, DE441"
+    },
+    {
+      "id": "mercury-2000",
+      "body": "Mercury",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": -0.1300777328324658,
+        "y": -0.4472924077888585,
+        "z": -0.02460015509549487
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 199, DE441"
+    },
+    {
+      "id": "mercury-2100",
+      "body": "Mercury",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": 0.3589890075303594,
+        "y": -0.03841839655971226,
+        "z": -0.03600032320705396
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 199, DE441"
+    },
+    {
+      "id": "venus-1900",
+      "body": "Venus",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": 0.6998541095478249,
+        "y": -0.1936809481360602,
+        "z": -0.04304705876930175
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 299, DE441"
+    },
+    {
+      "id": "venus-2000",
+      "body": "Venus",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": -0.7183017032914344,
+        "y": -0.03266938488657987,
+        "z": 0.04101394173569691
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 299, DE441"
+    },
+    {
+      "id": "venus-2100",
+      "body": "Venus",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -0.3120875043497461,
+        "y": -0.6545499827038025,
+        "z": 0.008859742703377404
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 299, DE441"
+    },
+    {
+      "id": "earth-1900",
+      "body": "Earth",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": -0.1968871484843117,
+        "y": 0.9633524333396073,
+        "z": 0.0002139423215356902
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 399, DE441"
+    },
+    {
+      "id": "earth-2000",
+      "body": "Earth",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": -0.1771478822733411,
+        "y": 0.967239340121059,
+        "z": -4.085203551709195e-06
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 399, DE441"
+    },
+    {
+      "id": "earth-2100",
+      "body": "Earth",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -0.1530827068686914,
+        "y": 0.9714311909497857,
+        "z": -0.0002192262813409513
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 399, DE441"
+    },
+    {
+      "id": "moon-1900",
+      "body": "Moon",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": -0.1967236242966588,
+        "y": 0.9608957861504018,
+        "z": 0.0002610177135424847
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 301, DE441"
+    },
+    {
+      "id": "moon-2000",
+      "body": "Moon",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": -0.1790968877953693,
+        "y": 0.9654009004807309,
+        "z": 0.0002383678304510377
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 301, DE441"
+    },
+    {
+      "id": "moon-2100",
+      "body": "Moon",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -0.1521429742728865,
+        "y": 0.9691648929605191,
+        "z": -0.0003478863341396007
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 301, DE441"
+    },
+    {
+      "id": "mars-1900",
+      "body": "Mars",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": 0.4353669518882364,
+        "y": -1.352511755444532,
+        "z": -0.03907972084492924
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 499, mar099"
+    },
+    {
+      "id": "mars-2000",
+      "body": "Mars",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": 1.390716420540513,
+        "y": -0.01340503601099096,
+        "z": -0.03446743868694697
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 499, mar099"
+    },
+    {
+      "id": "mars-2100",
+      "body": "Mars",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -0.857037236303868,
+        "y": -1.275191888520088,
+        "z": -0.005879721630317403
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 499, mar099"
+    },
+    {
+      "id": "jupiter-1900",
+      "body": "Jupiter",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": -3.01603956723783,
+        "y": -4.460192761021467,
+        "z": 0.08580447000883945
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 599, jup365_merged"
+    },
+    {
+      "id": "jupiter-2000",
+      "body": "Jupiter",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": 4.001174041917682,
+        "y": 2.938580568964424,
+        "z": -0.1017852273047504
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 599, jup365_merged"
+    },
+    {
+      "id": "jupiter-2100",
+      "body": "Jupiter",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -4.32343918339966,
+        "y": -3.287086653689157,
+        "z": 0.1104446617700649
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 599, jup365_merged"
+    },
+    {
+      "id": "saturn-1900",
+      "body": "Saturn",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": -0.366966948866282,
+        "y": -10.0583516174092,
+        "z": 0.1915839334055206
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 699, sat441l"
+    },
+    {
+      "id": "saturn-2000",
+      "body": "Saturn",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": 6.406407240068813,
+        "y": 6.569991342467073,
+        "z": -0.3690758968189904
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 699, sat441l"
+    },
+    {
+      "id": "saturn-2100",
+      "body": "Saturn",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -8.419713844209465,
+        "y": -4.93503553919867,
+        "z": 0.4209796035707347
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 699, sat441l"
+    },
+    {
+      "id": "uranus-1900",
+      "body": "Uranus",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": -6.47928489603586,
+        "y": -17.8534320000394,
+        "z": 0.01776413940781951
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 799, ura184_merged"
+    },
+    {
+      "id": "uranus-2000",
+      "body": "Uranus",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": 14.43185726654212,
+        "y": -13.73432141688301,
+        "z": -0.2381417863827206
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 799, ura184_merged"
+    },
+    {
+      "id": "uranus-2100",
+      "body": "Uranus",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": 18.33849075874649,
+        "y": 7.818304791084375,
+        "z": -0.2081278078757587
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 799, ura184_merged"
+    },
+    {
+      "id": "neptune-1900",
+      "body": "Neptune",
+      "instant": "1900-01-01T00:00:00Z",
+      "expected": {
+        "x": 1.514870609219174,
+        "y": 29.82557423892922,
+        "z": -0.649114446188035
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 899, nep098_merged"
+    },
+    {
+      "id": "neptune-2000",
+      "body": "Neptune",
+      "instant": "2000-01-01T12:00:00Z",
+      "expected": {
+        "x": 16.81204952165866,
+        "y": -24.99176193299895,
+        "z": 0.1272224403813134
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 899, nep098_merged"
+    },
+    {
+      "id": "neptune-2100",
+      "body": "Neptune",
+      "instant": "2100-12-31T23:59:00Z",
+      "expected": {
+        "x": -29.35602459893541,
+        "y": 7.131800257138727,
+        "z": 0.5297171198650362
+      },
+      "toleranceAu": 0.001,
+      "reference": "Horizons target 899, nep098_merged"
+    }
+  ],
+  "interpolation": [
+    {
+      "id": "mercury-held-out-quarter-day",
+      "body": "Mercury",
+      "start": "2026-02-01T00:00:00Z",
+      "instant": "2026-02-01T06:00:00Z",
+      "end": "2026-02-02T00:00:00Z",
+      "expected": {
+        "x": 0.3553506177096488,
+        "y": -0.13284229983701,
+        "z": -0.04344824711445927
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 199, DE441"
+    },
+    {
+      "id": "moon-held-out-quarter-day",
+      "body": "Moon",
+      "start": "2026-02-01T00:00:00Z",
+      "instant": "2026-02-01T06:00:00Z",
+      "end": "2026-02-02T00:00:00Z",
+      "expected": {
+        "x": -0.6608867718668182,
+        "y": 0.7341022235547002,
+        "z": 8.91085779673579e-05
+      },
+      "toleranceAu": 5e-05,
+      "reference": "Horizons target 301, DE441"
+    }
+  ],
+  "observer": [
+    {
+      "id": "moon-positive-altitude",
+      "body": "Moon",
+      "instant": "2026-02-01T22:00:00Z",
+      "site": {
+        "lat": 50.0755,
+        "lon": 14.4378,
+        "elev": 200
+      },
+      "altitudeDegrees": 54.783279,
+      "azimuthDegrees": 146.183691,
+      "reference": "Horizons target 301, DE441",
+      "illuminatedFraction": 0.9997315999999999,
+      "subObserverLongitude": 4.837015,
+      "subObserverLatitude": -2.539685
+    },
+    {
+      "id": "moon-below-horizon",
+      "body": "Moon",
+      "instant": "2026-02-01T22:00:00Z",
+      "site": {
+        "lat": -50.0755,
+        "lon": -165.5622,
+        "elev": 0
+      },
+      "altitudeDegrees": -55.895953,
+      "azimuthDegrees": 213.809776,
+      "reference": "Horizons target 301, DE441",
+      "illuminatedFraction": 0.9994213000000001,
+      "subObserverLongitude": 4.155563,
+      "subObserverLatitude": -3.419924
+    },
+    {
+      "id": "mars-observer",
+      "body": "Mars",
+      "instant": "2026-02-01T22:00:00Z",
+      "site": {
+        "lat": 19.82,
+        "lon": -155.47,
+        "elev": 4200
+      },
+      "altitudeDegrees": 50.611381,
+      "azimuthDegrees": 174.820595,
+      "reference": "Horizons target 499, mar099"
+    },
+    {
+      "id": "jupiter-observer",
+      "body": "Jupiter",
+      "instant": "2026-02-01T22:00:00Z",
+      "site": {
+        "lat": 0,
+        "lon": 0,
+        "elev": 0
+      },
+      "altitudeDegrees": 66.469339,
+      "azimuthDegrees": 15.4777,
+      "reference": "Horizons target 599, jup365_merged"
+    }
+  ],
+  "sampledSegments": [
+    {
+      "id": "io-hour",
+      "center": "500@599",
+      "start": "2025-03-01T00:00:00Z",
+      "instant": "2025-03-01T00:30:00Z",
+      "end": "2025-03-01T01:00:00Z",
+      "first": {
+        "position": {
+          "x": 0.002701589116512063,
+          "y": -0.0008176913479012556,
+          "z": 9.404178336584293e-06
+        },
+        "velocity": {
+          "x": 0.002856169353539487,
+          "y": 0.009577141456220397,
+          "z": 0.0003800347704610272
+        }
+      },
+      "last": {
+        "position": {
+          "x": 0.002790723096395116,
+          "y": -0.0004111839385047404,
+          "z": 2.507891824085377e-05
+        },
+        "velocity": {
+          "x": 0.001414043326825348,
+          "y": 0.009899783118995406,
+          "z": 0.000370980172689922
+        }
+      },
+      "expected": {
+        "x": 0.002753670570933234,
+        "y": -0.0006161189137642815,
+        "z": 1.728872587911694e-05
+      },
+      "toleranceKm": 1,
+      "reference": "Horizons target 501, jup365_merged"
+    },
+    {
+      "id": "titan-six-hour",
+      "center": "500@699",
+      "start": "2025-03-01T00:00:00Z",
+      "instant": "2025-03-01T03:00:00Z",
+      "end": "2025-03-01T06:00:00Z",
+      "first": {
+        "position": {
+          "x": -0.0001684052684848459,
+          "y": -0.007205104760618124,
+          "z": 0.003732680005385789
+        },
+        "velocity": {
+          "x": 0.003226015734837892,
+          "y": -0.0001100139875511653,
+          "z": -0.0002644786922590236
+        }
+      },
+      "last": {
+        "position": {
+          "x": 0.0006375978038431444,
+          "y": -0.007196864560737733,
+          "z": 0.003648176002633578
+        },
+        "velocity": {
+          "x": 0.003216659032664318,
+          "y": 0.0001762773062336206,
+          "z": -0.0004111968649791607
+        }
+      },
+      "expected": {
+        "x": 0.000234888379971992,
+        "y": -0.007209933138324674,
+        "z": 0.003695013942151601
+      },
+      "toleranceKm": 1,
+      "reference": "Horizons target 606, sat441l"
+    },
+    {
+      "id": "ceres-two-day",
+      "center": "500@10",
+      "start": "2025-03-01T00:00:00Z",
+      "instant": "2025-03-02T00:00:00Z",
+      "end": "2025-03-03T00:00:00Z",
+      "first": {
+        "position": {
+          "x": 2.513359877077022,
+          "y": -1.526817937305013,
+          "z": -0.5113458181519911
+        },
+        "velocity": {
+          "x": 0.004909023542017177,
+          "y": 0.008172026606666386,
+          "z": -0.0006457806630526437
+        }
+      },
+      "last": {
+        "position": {
+          "x": 2.523121921323674,
+          "y": -1.510440042085093,
+          "z": -0.5126259900675237
+        },
+        "velocity": {
+          "x": 0.004852985702218628,
+          "y": 0.008205807185358825,
+          "z": -0.0006343867431068817
+        }
+      },
+      "expected": {
+        "x": 2.518254908670664,
+        "y": -1.518637434844924,
+        "z": -0.5119887525917928
+      },
+      "toleranceKm": 1,
+      "reference": "Horizons target 1;, JPL#48"
+    },
+    {
+      "id": "halley-two-day",
+      "center": "500@10",
+      "start": "2025-03-01T00:00:00Z",
+      "instant": "2025-03-02T00:00:00Z",
+      "end": "2025-03-03T00:00:00Z",
+      "first": {
+        "position": {
+          "x": -19.6499806749618,
+          "y": 27.36600126673581,
+          "z": -9.918807427745735
+        },
+        "velocity": {
+          "x": 0.0004689449165886814,
+          "y": 0.0002341280307273869,
+          "z": 9.228742861385989e-05
+        }
+      },
+      "last": {
+        "position": {
+          "x": -19.6490425170411,
+          "y": 27.36646912407349,
+          "z": -9.918622717132582
+        },
+        "velocity": {
+          "x": 0.0004692130613434398,
+          "y": 0.0002337293160290128,
+          "z": 9.242317928788116e-05
+        }
+      },
+      "expected": {
+        "x": -19.64951166303746,
+        "y": 27.36623529508361,
+        "z": -9.918715106376826
+      },
+      "toleranceKm": 1,
+      "reference": "Horizons target 90000030, JPL#75"
+    },
+    {
+      "id": "voyager-two-day",
+      "center": "500@10",
+      "start": "2025-03-01T00:00:00Z",
+      "instant": "2025-03-02T00:00:00Z",
+      "end": "2025-03-03T00:00:00Z",
+      "first": {
+        "position": {
+          "x": -31.46994725933105,
+          "y": -132.2730919794083,
+          "z": 95.70645327611956
+        },
+        "velocity": {
+          "x": -0.001197906023558693,
+          "y": -0.00786054433064112,
+          "z": 0.005681812874639264
+        }
+      },
+      "last": {
+        "position": {
+          "x": -31.47234306788708,
+          "y": -132.2888130752813,
+          "z": 95.7178168897995
+        },
+        "velocity": {
+          "x": -0.001197902473513508,
+          "y": -0.00786055152873287,
+          "z": 0.005681800798457069
+        }
+      },
+      "expected": {
+        "x": -31.47114516449641,
+        "y": -132.280952525545,
+        "z": 95.71213508597857
+      },
+      "toleranceKm": 1,
+      "reference": "Horizons target -31, Voyager_1_ST+refit2022_m"
+    }
+  ],
+  "shadowProbes": [
+    {
+      "id": "io-jupiter-shadow",
+      "instant": "2025-03-14T18:15:00Z",
+      "controlInstant": "2025-03-14T01:15:00Z",
+      "sample": {
+        "x": 0.5068054946492148,
+        "y": 5.081260188027483,
+        "z": -0.032568990724347414
+      },
+      "occluder": {
+        "x": 0.5065673735393763,
+        "y": 5.078872772484191,
+        "z": -0.03255368827735448
+      },
+      "controlSample": {
+        "x": 0.5121910561129823,
+        "y": 5.080475014130654,
+        "z": -0.03268622165059369
+      },
+      "controlOccluder": {
+        "x": 0.5108641505823176,
+        "y": 5.083335325843313,
+        "z": -0.0325003065523199
+      },
+      "occluderRadiusKm": 1821.6,
+      "reference": "https://www.projectpluto.com/jeve25.htm",
+      "vectorReference": "Horizons 599 (jup365_merged) and 501 (jup365_merged), centre 500@10, geometric ecliptic J2000, UT entry. Spherical surface probe."
+    },
+    {
+      "id": "titan-saturn-shadow",
+      "instant": "2025-08-03T08:30:00Z",
+      "controlInstant": "2025-08-03T00:00:00Z",
+      "sample": {
+        "x": 9.539958431181715,
+        "y": -0.5805794961333858,
+        "z": -0.36937933134875534
+      },
+      "occluder": {
+        "x": 9.531844071024862,
+        "y": -0.5800856752047837,
+        "z": -0.3690651500081674
+      },
+      "controlSample": {
+        "x": 9.539948988463635,
+        "y": -0.5825481539307987,
+        "z": -0.3693445528421395
+      },
+      "controlOccluder": {
+        "x": 9.531925919721024,
+        "y": -0.5810775697746998,
+        "z": -0.3695431946851624
+      },
+      "occluderRadiusKm": 2574.73,
+      "reference": "https://britastro.org/section_information_/saturn-uranus-and-neptune-section-overview/saturn-apparition-notes/saturn-2025-apparition-notes",
+      "vectorReference": "Horizons 699 (sat441l) and 606 (sat441l), centre 500@10, geometric ecliptic J2000, UT entry. Spherical surface probe."
+    }
+  ]
+}

@@ -105,6 +105,10 @@ try {
         var result = TerrainShadowScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("orrery.ephemeris")) {
+        var result = OrreryScenario.Run(document.RootElement, json, runtime);
+        return Write(result.Code, result.Report);
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.blend-weights")) {
         var result = BlendScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);

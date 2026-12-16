@@ -1,0 +1,564 @@
+{
+  "version": 1,
+  "assets": {
+    "Earth": [
+      0,
+      199542
+    ],
+    "Jupiter": [
+      199542,
+      192922
+    ],
+    "Mars": [
+      392464,
+      327384
+    ],
+    "Mercury": [
+      719848,
+      592956
+    ],
+    "Moon": [
+      1312804,
+      697362
+    ],
+    "Neptune": [
+      2010166,
+      22122
+    ],
+    "Saturn": [
+      2032288,
+      49870
+    ],
+    "Sun": [
+      2082158,
+      322110
+    ],
+    "Uranus": [
+      2404268,
+      10106
+    ],
+    "Venus": [
+      2414374,
+      56940
+    ],
+    "Ariel": [
+      2471314,
+      25252
+    ],
+    "Callisto": [
+      2496566,
+      161016
+    ],
+    "Charon": [
+      2657582,
+      33480
+    ],
+    "Deimos": [
+      2691062,
+      34288
+    ],
+    "Dione": [
+      2725350,
+      78486
+    ],
+    "Enceladus": [
+      2803836,
+      63906
+    ],
+    "Europa": [
+      2867742,
+      85326
+    ],
+    "Ganymede": [
+      2953068,
+      132824
+    ],
+    "Iapetus": [
+      3085892,
+      31678
+    ],
+    "Io": [
+      3117570,
+      67886
+    ],
+    "Mimas": [
+      3185456,
+      68914
+    ],
+    "Miranda": [
+      3254370,
+      42326
+    ],
+    "Oberon": [
+      3296696,
+      22262
+    ],
+    "Phobos": [
+      3318958,
+      92522
+    ],
+    "Pluto": [
+      3411480,
+      41936
+    ],
+    "Rhea": [
+      3453416,
+      61018
+    ],
+    "Tethys": [
+      3514434,
+      104694
+    ],
+    "Titania": [
+      3619128,
+      34552
+    ],
+    "Triton": [
+      3653680,
+      23528
+    ],
+    "Umbriel": [
+      3677208,
+      15942
+    ],
+    "New Horizons": [
+      3693150,
+      385560
+    ],
+    "Pioneer": [
+      4078710,
+      369568
+    ],
+    "Voyager": [
+      4448278,
+      958108
+    ]
+  },
+  "bytes": 17112768,
+  "series": {
+    "Ariel": {
+      "target": 701,
+      "center": 799,
+      "start": "2024-01-01",
+      "hours": 3,
+      "count": 20457,
+      "source": "ura184_merged",
+      "offset": 0
+    },
+    "Callisto": {
+      "target": 504,
+      "center": 599,
+      "start": "2024-01-01",
+      "hours": 12,
+      "count": 5115,
+      "source": "jup365_merged",
+      "offset": 122742
+    },
+    "Ceres": {
+      "target": "1;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#48",
+      "offset": 153432
+    },
+    "Charon": {
+      "target": 901,
+      "center": 999,
+      "start": "2024-01-01",
+      "hours": 6,
+      "count": 10229,
+      "source": "plu060_merged",
+      "offset": 180966
+    },
+    "Deimos": {
+      "target": 402,
+      "center": 499,
+      "start": "2024-01-01",
+      "hours": 2,
+      "count": 30685,
+      "source": "mar099",
+      "offset": 242340
+    },
+    "Dione": {
+      "target": 604,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 3,
+      "count": 20457,
+      "source": "sat441l",
+      "offset": 426450
+    },
+    "Earth": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 96,
+      "count": 18355,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 549192
+    },
+    "Enceladus": {
+      "target": 602,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 2,
+      "count": 30685,
+      "source": "sat441l",
+      "offset": 659322
+    },
+    "Encke": {
+      "target": "DES=2P;CAP;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 96,
+      "count": 18354,
+      "source": "JPL#K273/38",
+      "offset": 843432
+    },
+    "Eris": {
+      "target": "136199;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#103",
+      "offset": 953556
+    },
+    "Europa": {
+      "target": 502,
+      "center": 599,
+      "start": "2024-01-01",
+      "hours": 4,
+      "count": 15343,
+      "source": "jup365_merged",
+      "offset": 981090
+    },
+    "Ganymede": {
+      "target": 503,
+      "center": 599,
+      "start": "2024-01-01",
+      "hours": 6,
+      "count": 10229,
+      "source": "jup365_merged",
+      "offset": 1073148
+    },
+    "Hale–Bopp": {
+      "target": "DES=C/1995 O1;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 96,
+      "count": 18354,
+      "source": "JPL#226",
+      "offset": 1134522
+    },
+    "Halley’s Comet": {
+      "target": 90000030,
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 96,
+      "count": 18354,
+      "source": "JPL#75",
+      "offset": 1244646
+    },
+    "Haumea": {
+      "target": "136108;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#132",
+      "offset": 1354770
+    },
+    "Hygiea": {
+      "target": "10;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#129",
+      "offset": 1382304
+    },
+    "Iapetus": {
+      "target": 608,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 24,
+      "count": 2558,
+      "source": "sat441l",
+      "offset": 1409838
+    },
+    "Io": {
+      "target": 501,
+      "center": 599,
+      "start": "2024-01-01",
+      "hours": 2,
+      "count": 30685,
+      "source": "jup365_merged",
+      "offset": 1425186
+    },
+    "Jupiter": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4590,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 1609296
+    },
+    "Makemake": {
+      "target": "136472;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#130",
+      "offset": 1636836
+    },
+    "Mars": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 192,
+      "count": 9178,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 1664370
+    },
+    "Mercury": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 48,
+      "count": 36708,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 1719438
+    },
+    "Mimas": {
+      "target": 601,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 1,
+      "count": 61369,
+      "source": "sat441l",
+      "offset": 1939686
+    },
+    "Miranda": {
+      "target": 705,
+      "center": 799,
+      "start": "2024-01-01",
+      "hours": 2,
+      "count": 30685,
+      "source": "ura184_merged",
+      "offset": 2307900
+    },
+    "Moon": {
+      "center": 399,
+      "start": "1900-01-01",
+      "hours": 24,
+      "count": 73415,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 2492010
+    },
+    "Neptune": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 768,
+      "count": 2296,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 2932500
+    },
+    "New Horizons": {
+      "target": -98,
+      "center": 10,
+      "start": "2006-01-20",
+      "hours": 96,
+      "count": 2279,
+      "source": "NH_merged",
+      "offset": 2946276
+    },
+    "Oberon": {
+      "target": 704,
+      "center": 799,
+      "start": "2024-01-01",
+      "hours": 12,
+      "count": 5115,
+      "source": "ura184_merged",
+      "offset": 2959950
+    },
+    "Pallas": {
+      "target": "2;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#74",
+      "offset": 2990640
+    },
+    "Phobos": {
+      "target": 401,
+      "center": 499,
+      "start": "2024-01-01",
+      "hours": 1,
+      "count": 61369,
+      "source": "mar099",
+      "offset": 3018174
+    },
+    "Pioneer 10": {
+      "target": -23,
+      "center": 10,
+      "start": "1972-03-04",
+      "hours": 96,
+      "count": 5372,
+      "source": "pioneer_10_merged",
+      "offset": 3386388
+    },
+    "Pioneer 11": {
+      "target": -24,
+      "center": 10,
+      "start": "1973-04-07",
+      "hours": 96,
+      "count": 5273,
+      "source": "pioneer_11_merged",
+      "offset": 3418620
+    },
+    "Pluto": {
+      "target": 999,
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "plu060_merged",
+      "offset": 3450258
+    },
+    "Quaoar": {
+      "target": "50000;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#52",
+      "offset": 3477792
+    },
+    "Rhea": {
+      "target": 605,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 4,
+      "count": 15343,
+      "source": "sat441l",
+      "offset": 3505326
+    },
+    "Saturn": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 768,
+      "count": 2296,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 3597384
+    },
+    "Sedna": {
+      "target": "90377;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#51",
+      "offset": 3611160
+    },
+    "Tethys": {
+      "target": 603,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 2,
+      "count": 30685,
+      "source": "sat441l",
+      "offset": 3638694
+    },
+    "Titan": {
+      "target": 606,
+      "center": 699,
+      "start": "2024-01-01",
+      "hours": 8,
+      "count": 7672,
+      "source": "sat441l",
+      "offset": 3822804
+    },
+    "Titania": {
+      "target": 703,
+      "center": 799,
+      "start": "2024-01-01",
+      "hours": 8,
+      "count": 7672,
+      "source": "ura184_merged",
+      "offset": 3868836
+    },
+    "Triton": {
+      "target": 801,
+      "center": 899,
+      "start": "2024-01-01",
+      "hours": 6,
+      "count": 10229,
+      "source": "nep098_merged",
+      "offset": 3914868
+    },
+    "Umbriel": {
+      "target": 702,
+      "center": 799,
+      "start": "2024-01-01",
+      "hours": 4,
+      "count": 15343,
+      "source": "ura184_merged",
+      "offset": 3976242
+    },
+    "Uranus": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 768,
+      "count": 2296,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 4068300
+    },
+    "Venus": {
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 96,
+      "count": 18355,
+      "end": 4133980799000,
+      "source": "Astronomy Engine 2.1.19",
+      "offset": 4082076
+    },
+    "Vesta": {
+      "target": "4;",
+      "center": 10,
+      "start": "1900-01-01",
+      "hours": 384,
+      "count": 4589,
+      "source": "JPL#36",
+      "offset": 4192206
+    },
+    "Voyager 1": {
+      "target": -31,
+      "center": 10,
+      "start": "1977-09-06",
+      "hours": 96,
+      "count": 4869,
+      "source": "Voyager_1_ST+refit2022_m",
+      "offset": 4219740
+    },
+    "Voyager 2": {
+      "target": -32,
+      "center": 10,
+      "start": "1977-08-21",
+      "hours": 96,
+      "count": 4873,
+      "source": "Voyager_2_ST+refit2022_m",
+      "offset": 4248954
+    }
+  },
+  "frame": "J2000 ecliptic, geometric AU and AU/day, UTC samples"
+}
