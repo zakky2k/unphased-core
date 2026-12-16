@@ -316,7 +316,11 @@ async function startScene() {
   }
 
   const iso = time => new Date(time).toISOString();
-  const timelineLabel = time => iso(time).slice(0, unit === 'hour' ? 16 : 10).replace('T', ' ');
+  const showDate = value => window.AtlasDisplay?.date(value) ?? value;
+  const timelineLabel = time => {
+    const value = iso(time), hm = value.slice(11, 16);
+    return showDate(value.slice(0, 10)) + (unit === 'hour' ? ' ' + (window.AtlasDisplay?.time(hm) ?? hm) : '');
+  };
 
   function recenterScrub() {
     ticks = Array.from({length: 61}, (_, i) => addSteps(instant, i - 30))
@@ -341,12 +345,22 @@ async function startScene() {
     if (dock) return;
     const value = iso(instant);
     clock.dateTime = value;
-    clock.textContent = value.slice(0, 19).replace('T', ' ') + ' UTC';
+    clock.textContent = window.AtlasDisplay?.stamp(value) ?? value.slice(0, 19).replace('T', ' ') + ' UTC';
     if (document.activeElement !== date) date.value = value.slice(0, 16);
     const closest = tickIndex();
     scrub.value = closest;
     scrub.setAttribute('aria-valuetext', clock.textContent);
     play.textContent = playback ? 'Pause' : 'Play';
+  }
+
+  if (!dock) window.addEventListener('atlas-display-change', () => {
+    byId('first').textContent = timelineLabel(ticks[0]);
+    byId('last').textContent = timelineLabel(ticks.at(-1));
+    updateTime();
+    if (focus?.series && !position(focus)) byId('camera-status').textContent = coverageText(focus);
+  });
+  function coverageText(body) {
+    return body.name + ' available ' + showDate(body.series.start) + ' – ' + showDate(iso(body.series.last).slice(0,10)) + ' UTC';
   }
 
   function invalidate() {
@@ -1085,7 +1099,7 @@ async function startScene() {
     let status = '', readout = '';
     if (focus) {
       status = focus.series && !position(focus)
-        ? focus.name + ' available ' + focus.series.start + ' – ' + iso(focus.series.last).slice(0,10) + ' UTC'
+        ? coverageText(focus)
         : view === 'observer' ? focus.name + (observation ? ' from Earth · Apparent, airless' : ' from Earth · Geometric estimate')
         : focus === earth ? 'Following Earth · Moon shown'
         : 'Following ' + focus.name + (focus.parent ? ' · ' + focus.parent + ' system' : '')
