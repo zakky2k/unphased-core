@@ -18,8 +18,20 @@ public enum ViewerShadowStage { Skip, Reuse, Overview, Refine }
 public readonly record struct ViewerShadowPlan(ViewerShadowStage Stage, string Reason,
     ViewerShadowRaster? Raster = null);
 
+// Mars shades inside the frame. The host supplies layer availability after visibility filtering.
+public readonly record struct MarsShadowInput(bool Enabled, bool Global, bool Regional,
+    bool RegionalWeightPositive, bool Moving, bool Full, bool ReducedMotionRays);
+public readonly record struct MarsShadowPlan(bool Global, bool Regional, bool Trace, bool Full, bool AllowGpu);
+
 public static class ViewerShadowStages
 {
+    public static MarsShadowPlan PlanMars(MarsShadowInput input) {
+        bool global = input.Enabled && input.Global;
+        bool regional = input.Enabled && input.Regional && input.RegionalWeightPositive;
+        bool trace = (global || regional) && (!input.Moving || input.ReducedMotionRays);
+        return new(global, regional, trace, trace && !input.Moving && input.Full, trace && !input.Moving);
+    }
+
     public const int ReliefSize = 768, MaxReliefSize = 1536;
     public const int GlobePreviewSize = 256, GlobeSize = 512;
     public static readonly ViewerCrop FullDisc = new(-1, -1, 2, 2);
