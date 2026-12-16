@@ -1,0 +1,357 @@
+{
+  "scenario": "viewer.terrain-shadow",
+  "cases": [
+    {
+      "id": "mars-global",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 0, "wrapLongitude": true, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": true, "west": -180, "south": -90, "east": 180, "north": 90},
+        "lunar": null
+      },
+      "expected": [
+        1, 0, 0, 0.003,
+        0, 1, 0, 0,
+        0, 0, 1, 1,
+        0, -1, 0, -0.035,
+        -0.25, 0.25, 0.015625, 0.03125,
+        2, 0.57735026, 0.000125, 3,
+        64, 32, 360, 180,
+        3396.19, 3396.19, 0, 1,
+        -180, -90, 180, 90
+      ]
+    },
+    {
+      "id": "mars-regional",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 128,
+          "gridHeight": 96
+        },
+        "planet": {"solarRadius": 0.003, "slot": 1, "wrapLongitude": false, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": false, "west": 72, "south": 16, "east": 76, "north": 20},
+        "lunar": null
+      },
+      "expected": [
+        1, 0, 0, 0.003,
+        0, 1, 0, 1,
+        0, 0, 1, 0,
+        0, -1, 0, -0.035,
+        -0.25, 0.25, 0.015625, 0.03125,
+        2, 0.57735026, 0.000125, 3,
+        64, 32, 128, 96,
+        3396.19, 3396.19, 0, 0,
+        72, 16, 76, 20
+      ]
+    },
+    {
+      "id": "moon-polar",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": null,
+        "lunar": {"datumKm": 1727.4, "radiusKm": 1737.4, "nearReachKm": 5, "refineNear": true, "capSize": 512, "capPitch": 0.125, "twilight": -0.02}
+      },
+      "expected": [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, -1, 0, 0,
+        -0.25, 0.25, 0.015625, 0.03125,
+        2, 0.57735026, 0.000125, 3,
+        64, 32, 360, 180,
+        1727.4, 1737.4, 5, 1,
+        512, 0.125, -0.02, 0
+      ]
+    },
+    {
+      "id": "moon-no-caps",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": null,
+        "lunar": {"datumKm": 1727.4, "radiusKm": 1737.4, "nearReachKm": 5, "refineNear": false, "capSize": 0, "capPitch": 0, "twilight": -0.02}
+      },
+      "expected": [
+        1, 0, 0, 0,
+        0, 1, 0, 0,
+        0, 0, 1, 0,
+        0, -1, 0, 0,
+        -0.25, 0.25, 0.015625, 0.03125,
+        2, 0.57735026, 0.000125, 3,
+        64, 32, 360, 180,
+        1727.4, 1737.4, 5, 0,
+        0, 0, -0.02, 0
+      ]
+    },
+    {
+      "id": "bad-width",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 0,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 0, "wrapLongitude": true, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": true, "west": -180, "south": -90, "east": 180, "north": 90},
+        "lunar": null
+      },
+      "expected": null
+    },
+    {
+      "id": "bad-slot",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 2, "wrapLongitude": true, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": true, "west": -180, "south": -90, "east": 180, "north": 90},
+        "lunar": null
+      },
+      "expected": null
+    },
+    {
+      "id": "reversed-bounds",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 1, "wrapLongitude": false, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": false, "west": 72, "south": 16, "east": 70, "north": 20},
+        "lunar": null
+      },
+      "expected": null
+    },
+    {
+      "id": "camera-inside-body",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 1,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 0, "wrapLongitude": true, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": true, "west": -180, "south": -90, "east": 180, "north": 90},
+        "lunar": null
+      },
+      "expected": null
+    },
+    {
+      "id": "bad-ray-step",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 1e-06,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 1, "wrapLongitude": false, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": false, "west": 72, "south": 16, "east": 76, "north": 20},
+        "lunar": null
+      },
+      "expected": null
+    },
+    {
+      "id": "missing-variant",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": null,
+        "lunar": null
+      },
+      "expected": null
+    },
+    {
+      "id": "conflicting-variants",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": {"solarRadius": 0.003, "slot": 0, "wrapLongitude": true, "twilight": -0.035, "radiusKm": 3396.19, "refineNear": true, "west": -180, "south": -90, "east": 180, "north": 90},
+        "lunar": {"datumKm": 1727.4, "radiusKm": 1737.4, "nearReachKm": 5, "refineNear": true, "capSize": 512, "capPitch": 0.125, "twilight": -0.02}
+      },
+      "expected": null
+    },
+    {
+      "id": "bad-lunar-datum",
+      "request": {
+        "geometry": {
+          "observer": {"x": 1, "y": 0, "z": 0},
+          "right": {"x": 0, "y": 1, "z": 0},
+          "up": {"x": 0, "y": 0, "z": 1},
+          "sun": {"x": 0, "y": -1, "z": 0},
+          "left": -0.25,
+          "top": 0.25,
+          "stepX": 0.015625,
+          "stepY": 0.03125,
+          "distanceRadii": 2,
+          "tangentScale": 0.57735026,
+          "rayStep": 0.000125,
+          "peakKm": 3,
+          "width": 64,
+          "height": 32,
+          "gridWidth": 360,
+          "gridHeight": 180
+        },
+        "planet": null,
+        "lunar": {"datumKm": 0, "radiusKm": 1737.4, "nearReachKm": 5, "refineNear": true, "capSize": 512, "capPitch": 0.125, "twilight": -0.02}
+      },
+      "expected": null
+    }
+  ]
+}
