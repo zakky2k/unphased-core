@@ -89,6 +89,16 @@ try {
         var result = TileScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
+        var contract = document.RootElement.TryGetProperty("fixture", out var fixture) ? fixture : AtlasBodies.Contract;
+        var bodies = AtlasBodies.Read(contract).Values.Select(body => new {
+            body.Id, body.Title, body.Prefix, body.Terrain, body.DisplayProfile,
+            display = ViewerDisplaySettings.Resolve(body.DisplayProfile, "globe",
+                new Dictionary<string, bool> { ["elevation"] = body.Terrain }, new Dictionary<string, JsonElement>()),
+            modes = new[] { "atlas", "globe", "photo" }.Where(mode => body.Supports(mode, false)).ToArray()
+        }).ToArray();
+        return Write(0, new { scenario, bodies, contract, viewerGroups = AtlasToolGroups.Viewer, runtime });
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.mercury-grid")) {
         var gridErrors = new List<string>();
         foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {

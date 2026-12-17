@@ -2,14 +2,15 @@
   "version": 1,
   "bodies": {
     "moon": {"modes":["globe","globe-photo","photo","atlas"],"photoFallback":"atlas","northLabel":"Moon north up"},
+    "mercury": {"modes":["globe","photo"],"photoFallback":"globe","northLabel":"North up","monochrome":true,"unlitRelief":true},
     "mars": {"modes":["globe","photo"],"photoFallback":"globe","northLabel":"North up"}
   },
   "controls": [
-    {"id":"HorizonUp","group":"orientation","title":"Orientation","modes":["atlas","photo"],"defaults":{"moon":true,"mars":true}},
-    {"id":"Grid","group":"common","title":"Grid","help":"Show latitude and longitude lines.","defaults":{"moon":false,"mars":false}},
+    {"id":"HorizonUp","group":"orientation","title":"Orientation","modes":["atlas","photo"],"defaults":{"mercury":true,"moon":true,"mars":true}},
+    {"id":"Grid","group":"common","title":"Grid","help":"Show latitude and longitude lines.","defaults":{"mercury":false,"moon":false,"mars":false}},
     {"id":"ShadowIntensity","group":"lighting","title":"Shadow intensity","min":0,"max":1,"step":0.1,"help":"Strength of the geometric terminator and terrain shadows.","marsTitle":"Solar lighting","marsStep":0.05,"marsHelp":"Blend between the unlit map and sunlight at the chosen UTC instant.","marsPhotoDefault":1,"defaults":{"moon":0.7,"mars":0}},
     {"id":"NightPassthrough","group":"lighting","title":"Night-side passthrough","min":0,"max":1,"step":0.05,"help":"Reveal detail on the night side and in terrain shadows.","lit":true,"defaults":{"mars":0.2}},
-    {"id":"Relief","group":"lighting","title":"Terrain relief","help":"Use local slopes from the selected elevation maps when solar lighting is active.","asset":"elevation","lit":true,"defaults":{"mars":true}},
+    {"id":"Relief","group":"lighting","title":"Terrain relief","help":"Use local slopes from the selected elevation maps when solar lighting is active.","asset":"elevation","lit":true,"defaults":{"mercury":true,"mars":true}},
     {"id":"CastShadows","group":"lighting","title":"Terrain shadows","help":"Trace sunlight over saved heights once movement stops.","asset":"elevation","lit":true,"requires":["Relief"],"defaults":{"mars":true}},
     {"id":"NamedFeatures","group":"labels","title":"Named features","help":"Show feature names and outlines. Adjust Overlay details to control density.","defaults":{"moon":true}},
     {"id":"Landings","group":"labels","title":"Landing and impact sites","help":"Show crewed and robotic sites. Adjust Overlay details to control visibility.","defaults":{"moon":true}},
@@ -21,9 +22,9 @@
     {"id":"LabelSize","group":"labels","title":"Label size","min":0,"max":7,"step":1,"help":"Scale feature names and site labels.","integer":true,"defaults":{"moon":0}},
     {"id":"FullResolutionShadows","group":"common","title":"Full-resolution shadows","help":"Refine terrain shadows at viewport resolution when movement stops, within the memory budget.","marsAsset":"elevation","marsLit":true,"marsRequires":["CastShadows"],"defaults":{"moon":false,"mars":true}},
     {"id":"UseGpu","group":"common","title":"GPU acceleration","help":"Use WebGL for rotation and an eligible GPU for terrain shadows. Render details reports the actual device and any CPU fallback.","marsModes":["globe"],"defaults":{"moon":true,"mars":true}},
-    {"id":"Contrast","group":"photo","title":"Contrast","min":0.5,"max":1.5,"step":0.05,"help":"Stretch tones around mid-grey.","defaults":{"moon":1,"mars":1}},
-    {"id":"Brightness","group":"photo","title":"Brightness","min":-1,"max":1,"step":0.05,"help":"Lighten or darken the photograph.","defaults":{"moon":0,"mars":0}},
-    {"id":"Saturation","group":"photo","title":"Saturation","min":0,"max":2,"step":0.05,"help":"Adjust colour intensity.","defaults":{"moon":1,"mars":1}},
+    {"id":"Contrast","group":"photo","title":"Contrast","min":0.5,"max":1.5,"step":0.05,"help":"Stretch tones around mid-grey.","defaults":{"mercury":1,"moon":1,"mars":1}},
+    {"id":"Brightness","group":"photo","title":"Brightness","min":-1,"max":1,"step":0.05,"help":"Lighten or darken the photograph.","defaults":{"mercury":0,"moon":0,"mars":0}},
+    {"id":"Saturation","group":"photo","title":"Saturation","min":0,"max":2,"step":0.05,"help":"Adjust colour intensity.","defaults":{"mercury":1,"moon":1,"mars":1}},
     {"id":"ColorPassthrough","group":"photo","title":"Colour passthrough","min":0,"max":1,"step":0.05,"help":"Retain global colour through detail imagery.","marsTitle":"Preserve base colour","marsHelp":"Keep CTX brightness and detail. Add Viking colour, from monochrome to full base colour.","asset":"blend","defaults":{"moon":1,"mars":0}},
     {"id":"LuminosityPassthrough","group":"photo","title":"Luminosity passthrough","min":0,"max":1,"step":0.05,"help":"Blend broad brightness from the reference imagery.","asset":"blend","defaults":{"moon":0.35}},
     {"id":"DetailPassthrough","group":"photo","title":"Detail passthrough","min":0,"max":1,"step":0.05,"help":"Blend finer texture at larger zoom levels.","asset":"kaguya","defaults":{"moon":0.45}}

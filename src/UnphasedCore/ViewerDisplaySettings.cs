@@ -9,14 +9,14 @@ public sealed record ViewerDisplayState(string Mode, bool GlobePhoto,
     public ViewerRenderRequest Apply(ViewerRenderRequest request) => request with {
         Mode = Mode,
         HorizonUp = Settings["HorizonUp"].GetBoolean(),
-        UseGpu = Settings["UseGpu"].GetBoolean(),
-        FullResolutionShadows = Settings["FullResolutionShadows"].GetBoolean()
+        UseGpu = Settings.TryGetValue("UseGpu", out var gpu) && gpu.GetBoolean(),
+        FullResolutionShadows = Settings.TryGetValue("FullResolutionShadows", out var full) && full.GetBoolean()
     };
 }
 
 public static class ViewerDisplaySettings
 {
-    private sealed record Body(string[] Modes, string PhotoFallback);
+    private sealed record Body(string[] Modes, string PhotoFallback, bool Monochrome, bool UnlitRelief);
     private sealed record Control(string Id, string Group, Dictionary<string, JsonElement> Defaults,
         double? Min, double? Max, bool Integer, string? Asset, string? MarsAsset,
         string[]? Modes, string[]? MarsModes, bool Lit, bool MarsLit,
@@ -38,7 +38,7 @@ public static class ViewerDisplaySettings
         IReadOnlyDictionary<string, bool> assets, IReadOnlyDictionary<string, JsonElement> preferences)
     {
         if (!Specification.Bodies.TryGetValue(body, out var capabilities))
-            throw new ArgumentException("Choose Moon or Mars.", nameof(body));
+            throw new ArgumentException("Unknown viewer display profile.", nameof(body));
         bool mars = body == "mars";
         bool Has(string? asset) => asset is null || !assets.TryGetValue(asset, out var present) || present;
         if (!capabilities.Modes.Contains(selection)) selection = "globe";
@@ -60,16 +60,21 @@ public static class ViewerDisplaySettings
         }
 
         var available = new List<string>();
-        double lighting = settings["ShadowIntensity"].GetDouble();
+        double lighting = settings.TryGetValue("ShadowIntensity", out var strength) ? strength.GetDouble() : 0;
         foreach (var control in Specification.Controls) {
             if (!settings.ContainsKey(control.Id)) continue;
             var asset = (mars ? control.MarsAsset : null) ?? control.Asset;
             var modes = (mars ? control.MarsModes : null) ?? control.Modes;
             var requires = (mars ? control.MarsRequires : null) ?? control.Requires;
             bool lit = control.Lit || (mars && control.MarsLit);
+            if (control.Id == "Relief" && capabilities.UnlitRelief) lit = false;
             bool active = Has(asset) && (!lit || lighting > 0) &&
                 (requires is null || requires.All(id => settings[id].ValueKind == JsonValueKind.True));
-            bool visible = control.Group != "photo" || (Has("photo") && (mars || mode == "photo" || globePhoto));
+            if (control.Id == "Saturation" && (capabilities.Monochrome || !Has("colour"))) {
+                active = false;
+                settings[control.Id] = control.Defaults[body];
+            }
+            bool visible = control.Group != "photo" || (Has("photo") && (body != "moon" || mode == "photo" || globePhoto));
             if (active && visible && (modes is null || modes.Contains(mode))) available.Add(control.Id);
             // Mode restrictions govern controls. For example Mars Photo still
             // uses the retained GPU preference for terrain shadows.

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "bodies": [
+    {"id":"moon","displayProfile":"moon","name":"Moon","title":"Lunar Atlas","prefix":"","radiusKm":1737.4,"vector":true,"globeHorizon":true,"adapter":"lunar","api":"/api/viewer","regional":true,"photo":true,"terrain":true},
+    {"id":"mars","displayProfile":"mars","name":"Mars","title":"Mars Atlas","prefix":"/mars","radiusKm":3396.19,"vector":false,"globeHorizon":true,"adapter":"martian","api":"/api/mars/viewer","regional":true,"photo":true,"terrain":true},
+    {"id":"mercury","displayProfile":"mercury","name":"Mercury","title":"Mercury Atlas","prefix":"/mercury","radiusKm":2439.4,"vector":false,"globeHorizon":false,"adapter":"mdis","api":"/api/mercury","regional":false,"photo":true,"terrain":true}
+  ],
+  "pages":{"archive":"Local Archive","cache":"Cache Builder","viewer":"Viewer"},
+  "controls":{
+    "options":["atlas-options-toggle","server-version","server-build","server-port","server-default-port","cache-auto-preview","cache-cpu-limit","cache-memory-limit","cache-conversion-limit","cache-check-limit","options-inventory-path","options-build-log-path","options-settings-path"],
+    "archive":["archive-path","retry-delay","retry-attempts"],
+    "cache":["recipe-preview","recipe-output-layer","copernicus-build"],
+    "viewer":["mode","zoom","palette","orientation","scrub","date","time","arrange"]
+  },
+  "settings":{"global":["cpuPercent","ramPercent","maxConversions","maxFileChecks"],"body":{"autoPreview":true,"reserveGB":5}},
+  "formats":{"photo":["deflate","png","jpeg"],"terrain":["deflate","height-delta","height-delta-rounded"]}
+}
