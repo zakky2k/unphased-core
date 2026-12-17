@@ -246,6 +246,24 @@ try {
     }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.mercury-grid")) {
         var gridErrors = new List<string>();
+        foreach (var body in AtlasBodies.All.Values) {
+            foreach (var mode in new[] { "globe", "photo" }) {
+                var controls = ViewerDisplaySettings.Resolve(body.DisplayProfile, mode,
+                    new Dictionary<string, bool>(), new Dictionary<string, JsonElement>());
+                if (controls.Available.Contains("SolarLighting") != (body.Id == "mercury" && mode == "globe")
+                    || body.Id == "mercury" && controls.Settings["SolarLighting"].GetDouble() != .7)
+                    gridErrors.Add($"{body.Id} {mode} Solar lighting");
+            }
+        }
+        foreach (var row in document.RootElement.GetProperty("subsolar").EnumerateArray()) {
+            var instant = row[0].GetDateTimeOffset().AddMinutes(-row[3].GetDouble());
+            var sun = LunarAtlasGeometry.CalculateMercury(instant, default, out _, globe: true).Sun;
+            var other = LunarAtlasGeometry.CalculateMercury(instant, new Site(-30, 120, 450), out _, globe: true).Sun;
+            var eastError = Math.IEEERemainder(Math.Atan2(sun.Y, sun.X) * 180 / Math.PI + row[1].GetDouble(), 360);
+            var latError = Math.Asin(sun.Z) * 180 / Math.PI - row[2].GetDouble();
+            if (sun != other || !(eastError * eastError + latError * latError <= .2 * .2))
+                gridErrors.Add($"Subsolar {instant:O} errors {eastError}, {latError}");
+        }
         foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {
             var gridCell = MercuryGrid.Cell(row[0].GetDouble(), row[1].GetDouble(), 8, 4);
             if (gridCell != (row[2].GetInt32(), row[3].GetInt32())) gridErrors.Add(row.ToString());

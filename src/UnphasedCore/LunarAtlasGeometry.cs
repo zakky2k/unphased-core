@@ -62,8 +62,8 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateMars(DateTimeOffset instant, Site site, out double solarRadius, bool globe = false) =>
         CalculateBody(instant, site, Body.Mars, out solarRadius, globe);
 
-    public static LunarAtlasGeometry CalculateMercury(DateTimeOffset instant, Site site, out double solarRadius) =>
-        CalculateBody(instant, site, Body.Mercury, out solarRadius);
+    public static LunarAtlasGeometry CalculateMercury(DateTimeOffset instant, Site site, out double solarRadius, bool globe = false) =>
+        CalculateBody(instant, site, Body.Mercury, out solarRadius, globe);
 
     // Approximate sight line to Saturn, evaluated with the IAU Enceladus pole and
     // prime meridian at emission (NAIF pck00011, BODY602). For visualisation only.
@@ -109,7 +109,7 @@ public readonly record struct LunarAtlasGeometry(
         // The endpoints share heliocentric axes, but have different timestamps.
         AstroVector ToReceiver(AstroVector from) =>
             new(receiver.x - from.x, receiver.y - from.y, receiver.z - from.z, from.t);
-        // The free Mars globe shows the local instant. Earth-facing Photo
+        // A free globe shows the local instant. Earth-facing Photo
         // follows the light received at the observatory at that instant.
         for (int i = 0; i < (globe ? 0 : 2); i++) {
             emission = time.AddDays(-ToReceiver(position).Length() / LightAuPerDay);

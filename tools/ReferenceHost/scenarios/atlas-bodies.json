@@ -3,7 +3,7 @@
   "expected": [
     {"id":"moon","name":"Moon","title":"Lunar Atlas","api":"/api/viewer","adapter":"lunar","radiusKm":1737.4,"displayProfile":"moon","modes":["atlas","globe","photo"],"globeHorizon":true,"terrain":true,"regional":true},
     {"id":"mars","name":"Mars","title":"Mars Atlas","api":"/api/mars/viewer","adapter":"martian","radiusKm":3396.19,"displayProfile":"mars","modes":["globe","photo"],"globeHorizon":true,"terrain":true,"regional":true},
-    {"id":"mercury","name":"Mercury","title":"Mercury Atlas","api":"/api/mercury","adapter":"mdis","radiusKm":2439.4,"displayProfile":"mercury","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":false},
+    {"id":"mercury","name":"Mercury","title":"Mercury Atlas","api":"/api/mercury","adapter":"mdis","radiusKm":2439.4,"displayProfile":"mercurySolar","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":false},
     {"id":"enceladus","name":"Enceladus","title":"Enceladus Atlas","api":"/api/enceladus","adapter":"cassini","radiusKm":252,"displayProfile":"mercury","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":false},
     {"id":"io","name":"Io","title":"Io Atlas","api":"/api/io","adapter":"galileo","radiusKm":1821.46,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":true},
     {"id":"jupiter","name":"Jupiter","title":"Jupiter Atlas","api":"/api/jupiter","adapter":"opal","radiusKm":71492,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":false,"regional":false},

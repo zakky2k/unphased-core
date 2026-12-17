@@ -1,5 +1,12 @@
 {
   "scenario": "viewer.mercury-grid",
+  "subsolarSource": "JPL Horizons 199 from 500@399, UTC midnight, quantities 15 and 21. Rows are reception UTC, west longitude, latitude, light minutes. Compare at emission using east longitude.",
+  "subsolar": [
+    ["2026-01-01T00:00:00Z", 251.497771, -0.019207, 11.45680887],
+    ["2026-02-20T00:00:00Z", 359.796573, 0.027180, 7.74219281],
+    ["2026-03-02T00:00:00Z", 2.088821, 0.031670, 5.72890016],
+    ["2026-05-11T00:00:00Z", 179.798497, 0.002291, 10.99394603]
+  ],
   "cells": [
     [22.5, 67.5, 0, 0], [337.5, -67.5, 7, 3], [-22.5, 0, 7, 2],
     [0, 90, 0, 0], [360, 90, 0, 0], [180, -90, 4, 3], [-360, -90, 0, 3]
