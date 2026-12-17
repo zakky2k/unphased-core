@@ -6,6 +6,8 @@ namespace Zakfo.Unphased.Core;
 public sealed record AtlasBody(string Id, string Name, string Title, string Prefix, double RadiusKm,
     string Adapter, bool Regional, bool Photo, bool Terrain, bool Vector, bool GlobeHorizon, string DisplayProfile = "")
 {
+    public bool UsesRasterWorkspace() => Adapter is "mdis" or "cassini" or "galileo";
+
     public bool Supports(string mode, bool horizonUp) => mode switch {
         "atlas" => Vector,
         "globe" => GlobeHorizon || !horizonUp,

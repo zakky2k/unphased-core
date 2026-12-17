@@ -149,6 +149,27 @@ try {
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
         return RunBodies(document.RootElement, scenario, runtime);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.io")) {
+        var errors = new List<string>();
+        foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {
+            var cell = IoGrid.Cell(row[0].GetDouble(), row[1].GetDouble(), row[2].GetInt32());
+            if (cell != (row[3].GetInt32(), row[4].GetInt32())) errors.Add(row.ToString());
+        }
+        foreach (var pair in document.RootElement.GetProperty("dates").EnumerateObject())
+            if (IoGrid.Day(pair.Name) != pair.Value.GetString()) errors.Add(pair.Name);
+        var axes = new[] { System.Numerics.Vector3.UnitX, System.Numerics.Vector3.UnitY, System.Numerics.Vector3.UnitZ };
+        for (int i = 0; i < axes.Length; ++i)
+            if (!IoGrid.Intersect(axes[i], default, out var point, out _) ||
+                Math.Abs(point.Length()*1829.4 - new[] {1829.4,1819.4,1815.7}[i]) > .001) errors.Add("limb");
+        foreach (var row in document.RootElement.GetProperty("observer").EnumerateArray()) {
+            var view = LunarAtlasGeometry.CalculateIo(row[0].GetDateTimeOffset(), new Site(0,0,0)).Observer;
+            double lon = Math.Atan2(view.Y, view.X) * 180 / Math.PI;
+            double lat = Math.Asin(view.Z) * 180 / Math.PI;
+            if (Math.Abs(lon-row[1].GetDouble()) > .5 || Math.Abs(lat-row[2].GetDouble()) > .5)
+                errors.Add($"{lon:F3}, {lat:F3}");
+        }
+        return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.enceladus")) {
         var spec = AtlasBodies.All["enceladus"];
         var errors = new List<string>();
