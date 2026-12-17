@@ -72,9 +72,12 @@ public readonly record struct LunarAtlasGeometry(
 
     // Jupiter approximates the sight line. Evaluate Io's own rotation at emission.
     public static LunarAtlasGeometry CalculateIo(DateTimeOffset instant, Site site) =>
+        CalculateBody(instant, site, Body.Jupiter, out _, io: true);
+
+    public static LunarAtlasGeometry CalculateJupiter(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Jupiter, out _);
 
-    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false) {
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
@@ -110,7 +113,7 @@ public readonly record struct LunarAtlasGeometry(
                 (float)(Math.Cos(dec) * Math.Sin(ra)), (float)Math.Sin(dec));
             spin = (6.32 + 262.7318996 * emission.tt) % 360 * Radians;
         }
-        if (body == Body.Jupiter) {
+        if (io) {
             // NAIF pck00011, BODY501, J3 and J4.
             double t = emission.tt / 36525;
             double j3 = (283.90 + 4850.7*t)*Radians, j4 = (355.80 + 1191.3*t)*Radians;

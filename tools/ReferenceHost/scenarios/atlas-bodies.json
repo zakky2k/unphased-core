@@ -5,12 +5,14 @@
     {"id":"mars","name":"Mars","title":"Mars Atlas","api":"/api/mars/viewer","adapter":"martian","radiusKm":3396.19,"displayProfile":"mars","modes":["globe","photo"],"globeHorizon":true,"terrain":true,"regional":true},
     {"id":"mercury","name":"Mercury","title":"Mercury Atlas","api":"/api/mercury","adapter":"mdis","radiusKm":2439.4,"displayProfile":"mercury","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":false},
     {"id":"enceladus","name":"Enceladus","title":"Enceladus Atlas","api":"/api/enceladus","adapter":"cassini","radiusKm":252,"displayProfile":"mercury","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":false},
-    {"id":"io","name":"Io","title":"Io Atlas","api":"/api/io","adapter":"galileo","radiusKm":1821.46,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":true}
+    {"id":"io","name":"Io","title":"Io Atlas","api":"/api/io","adapter":"galileo","radiusKm":1821.46,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":true},
+    {"id":"jupiter","name":"Jupiter","title":"Jupiter Atlas","api":"/api/jupiter","adapter":"opal","radiusKm":71492,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":false,"regional":false}
   ],
   "replays": {
     "moon": {"source":"viewer-frame.json","dock":["AtlasHeaderMenuOpensFromPlannerAndAtlas(480)","AtlasHeaderMenuOpensFromPlannerAndAtlas(1100)"]},
     "mars": {"source":"atlas-tiles.json","dock":["MoonMarsSwitchKeepsCamerasAndCancelsStaleFrames"]},
     "mercury": {"source":"mercury-grid.json","dock":["MercuryDockOfflineGlobe(False)","MercuryDockOfflineGlobe(True)"]},
+    "jupiter": {"source":"jupiter.json","dock":["JupiterDockRoundTrip"]},
     "io": {"source":"io.json","dock":["IoDockRoundTrip"]},
     "enceladus": {"source":"enceladus.json","dock":["EnceladusDockRoundTrip"]}
   },

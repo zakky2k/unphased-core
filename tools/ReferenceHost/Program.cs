@@ -149,6 +149,31 @@ try {
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
         return RunBodies(document.RootElement, scenario, runtime);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.jupiter")) {
+        var errors = new List<string>();
+        var axis = System.Numerics.Vector3.UnitX;
+        var pole = System.Numerics.Vector3.UnitZ;
+        if (!JupiterGrid.Intersect(axis, pole * .935f, out _) ||
+            JupiterGrid.Intersect(axis, pole * .936f, out _) ||
+            !JupiterGrid.Intersect(axis, System.Numerics.Vector3.UnitY * .999f, out _)) errors.Add("limb");
+        if (JupiterGrid.West(360) != 0 || JupiterGrid.West(1) != 359 ||
+            JupiterGrid.Covered(-80) || !JupiterGrid.Covered(79.75)) errors.Add("grid");
+        foreach (var pair in document.RootElement.GetProperty("intervals").EnumerateObject())
+            if (JupiterGrid.Interval(pair.Name) != pair.Value.GetString()) errors.Add(pair.Name);
+        foreach (var row in document.RootElement.GetProperty("observer").EnumerateArray()) {
+            var frame = LunarAtlasGeometry.CalculateJupiter(row[0].GetDateTimeOffset(), new Site(0,0,0));
+            var view = frame.Observer;
+            if (!JupiterGrid.Intersect(view, default, out var normal)) throw new InvalidDataException();
+            double west = JupiterGrid.West(Math.Atan2(normal.Y, normal.X)*180/Math.PI);
+            double lat = Math.Asin(normal.Z)*180/Math.PI;
+            var north = frame.EquatorialNorth;
+            double angle = Math.Atan2(-System.Numerics.Vector3.Cross(north, view).Z, north.Z)*180/Math.PI;
+            if (Math.Abs(Math.IEEERemainder(west-row[1].GetDouble(),360)) > .5 ||
+                Math.Abs(lat-row[2].GetDouble()) > .1 || Math.Abs(angle-row[3].GetDouble()) > .1)
+                errors.Add($"{west:F4}, {lat:F4}, {angle:F4}");
+        }
+        return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.io")) {
         var errors = new List<string>();
         foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {

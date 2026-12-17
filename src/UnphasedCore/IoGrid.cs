@@ -7,13 +7,17 @@ public static class IoGrid {
     // Orthographic ray intersection. Coordinates use the longest semiaxis as unit.
     private static readonly Vector3 Scale = new(1, 1829.4f / 1819.4f, 1829.4f / 1815.7f);
     public static bool Intersect(Vector3 ray, Vector3 offset, out Vector3 position, out Vector3 normal) {
-        var q = offset * Scale;
-        var d = ray * Scale;
+        return Intersect(Scale, ray, offset, out position, out normal);
+    }
+
+    internal static bool Intersect(Vector3 scale, Vector3 ray, Vector3 offset, out Vector3 position, out Vector3 normal) {
+        var q = offset * scale;
+        var d = ray * scale;
         float a = d.LengthSquared(), b = Vector3.Dot(d, q);
         float delta = b*b + a*(1-q.LengthSquared());
         if (delta < 0) { position = normal = default; return false; }
         position = offset + ray * ((MathF.Sqrt(delta)-b)/a);
-        normal = Vector3.Normalize(position * Scale * Scale);
+        normal = Vector3.Normalize(position * scale * scale);
         return true;
     }
 
