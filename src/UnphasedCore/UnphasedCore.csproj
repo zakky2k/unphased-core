@@ -7,6 +7,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CosineKitty.AstronomyEngine" Version="2.1.19" />
+    <EmbeddedResource Include="../../tools/saturn-views.json" LogicalName="SaturnViews.json" />
+    <EmbeddedResource Include="../../tools/saturn-profile-v1.bin" LogicalName="SaturnProfile.v1" />
+    <EmbeddedResource Include="../../tools/saturn-opal-2025.bin" LogicalName="SaturnOpal.2025" />
     <EmbeddedResource Include="../../tools/atlas-bodies.json" LogicalName="AtlasBodies.json" />
     <EmbeddedResource Include="../../tools/planner-palettes.json" LogicalName="PlannerPalettes.json" />
     <EmbeddedResource Include="../../tools/viewer-display-settings.json" LogicalName="ViewerDisplaySettings.json" />

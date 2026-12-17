@@ -80,12 +80,16 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateJupiter(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Jupiter, out _);
 
-    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false) {
+    // A null site selects the geocentre for comparisons with Horizons 500@399.
+    public static LunarAtlasGeometry CalculateSaturn(DateTimeOffset instant, Site? site, out double solarRadius) =>
+        CalculateBody(instant, site ?? default, Body.Saturn, out solarRadius, geocentric: site is null);
+
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false, bool geocentric = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
         var earth = Astronomy.HelioVector(Body.Earth, time);
-        var receiver = earth + station;
+        var receiver = geocentric ? earth : earth + station;
         var emission = time;
         AstroVector Position(AstroTime at) => body == Body.Moon
             ? Astronomy.HelioVector(Body.Earth, at) + Astronomy.GeoMoon(at)
