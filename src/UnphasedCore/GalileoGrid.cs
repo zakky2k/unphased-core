@@ -4,9 +4,17 @@ using System.Text.Json;
 namespace Zakfo.Unphased.Core;
 
 public sealed record GalileoGrid(string Name, string Sha256, int Width, int Height,
-                                double Left, double Top, double Pitch, double Radius) {
+                                double Left, double Top, double Pitch, double Radius, long Size = 0) {
     public static IReadOnlyDictionary<string, GalileoGrid> Europa { get; } = Load("Europa");
     public static IReadOnlyDictionary<string, GalileoGrid> Ganymede { get; } = Load("Ganymede");
+    public static IReadOnlyDictionary<string, GalileoGrid> Callisto { get; } = Load("Callisto");
+    public static IReadOnlyDictionary<string, GalileoGrid>? ForBody(string id) => id switch {
+        "europa" => Europa,
+        "ganymede" => Ganymede,
+        "callisto" => Callisto,
+        _ => null
+    };
+
     private static Dictionary<string, GalileoGrid> Load(string name) {
         using var resource = typeof(GalileoGrid).Assembly.GetManifestResourceStream(name + "Products.json")
             ?? throw new InvalidDataException($"Missing {name} grids.");

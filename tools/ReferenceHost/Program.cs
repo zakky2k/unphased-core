@@ -149,7 +149,7 @@ try {
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
         return RunBodies(document.RootElement, scenario, runtime);
     }
-    if (scenario.ValueKind == JsonValueKind.String && (scenario.ValueEquals("viewer.europa") || scenario.ValueEquals("viewer.ganymede"))) {
+    if (scenario.ValueKind == JsonValueKind.String && (scenario.ValueEquals("viewer.europa") || scenario.ValueEquals("viewer.ganymede") || scenario.ValueEquals("viewer.callisto"))) {
         var result = GalileoScenario.Run(document.RootElement, runtime);
         return Write(result.Code, result.Report);
     }

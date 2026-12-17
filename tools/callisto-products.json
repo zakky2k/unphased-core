@@ -1,0 +1,14 @@
+{
+  "photo": {
+    "name": "Monochrome",
+    "url": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif",
+    "size": 114640717,
+    "sha256": "e1f0bd2e0e05de605d067d6b5f5ededddaf31ca6c064562a1ca770f15a7dbaa3",
+    "radius": 2409300.0488,
+    "left": -7569039.3336036,
+    "top": 3784519.6668018,
+    "pitch": 1000.0051966711,
+    "width": 15138,
+    "height": 7569
+  }
+}

@@ -10,7 +10,8 @@
     {"id":"venus","name":"Venus","title":"Venus Atlas","api":"/api/venus","adapter":"magellan","radiusKm":6051,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":true},
     {"id":"saturn","name":"Saturn","title":"Saturn Atlas","api":"/api/saturn","adapter":"opal","radiusKm":60268,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":false,"regional":false},
     {"id":"europa","name":"Europa","title":"Europa Atlas","api":"/api/europa","adapter":"galileo","radiusKm":1560.8,"displayProfile":"mercury","modes":["globe","photo"],"globeHorizon":false,"terrain":true,"regional":true},
-    {"id":"ganymede","name":"Ganymede","title":"Ganymede Atlas","api":"/api/ganymede","adapter":"galileo","radiusKm":2631.2,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":false,"regional":false}
+    {"id":"ganymede","name":"Ganymede","title":"Ganymede Atlas","api":"/api/ganymede","adapter":"galileo","radiusKm":2631.2,"displayProfile":"rasterColour","modes":["globe","photo"],"globeHorizon":false,"terrain":false,"regional":false},
+    {"id":"callisto","name":"Callisto","title":"Callisto Atlas","api":"/api/callisto","adapter":"galileo","radiusKm":2410.3,"displayProfile":"mercury","modes":["globe","photo"],"globeHorizon":false,"terrain":false,"regional":false}
   ],
   "replays": {
     "moon": {"source":"viewer-frame.json","dock":["AtlasHeaderMenuOpensFromPlannerAndAtlas(480)","AtlasHeaderMenuOpensFromPlannerAndAtlas(1100)"]},
@@ -18,6 +19,7 @@
     "mercury": {"source":"mercury-grid.json","dock":["MercuryDockOfflineGlobe(False)","MercuryDockOfflineGlobe(True)"]},
     "venus": {"source":"venus.json","dock":["VenusDockRoundTrip"]},
     "ganymede": {"source":"ganymede.json","dock":["GanymedeDockRoundTrip"]},
+    "callisto": {"source":"callisto.json","dock":["CallistoDockRoundTrip"]},
     "europa": {"source":"europa.json","dock":["EuropaDockRoundTrip"]},
     "saturn": {"source":"saturn.json","dock":["SaturnDockRoundTrip"]},
     "jupiter": {"source":"jupiter.json","dock":["JupiterDockRoundTrip"]},

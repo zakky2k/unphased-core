@@ -68,17 +68,20 @@ public readonly record struct LunarAtlasGeometry(
     // Approximate sight line to Saturn, evaluated with the IAU Enceladus pole and
     // prime meridian at emission (NAIF pck00011, BODY602). For visualisation only.
     public static LunarAtlasGeometry CalculateEnceladus(DateTimeOffset instant, Site site) =>
-        CalculateBody(instant, site, Body.Saturn, out _, enceladus: true);
+        CalculateBody(instant, site, Body.Saturn, out _, moon: Satellite.Enceladus);
 
     // Jupiter approximates the sight line. Evaluate Io's own rotation at emission.
     public static LunarAtlasGeometry CalculateIo(DateTimeOffset instant, Site site) =>
-        CalculateBody(instant, site, Body.Jupiter, out _, io: true);
+        CalculateBody(instant, site, Body.Jupiter, out _, moon: Satellite.Io);
 
     public static LunarAtlasGeometry CalculateEuropa(DateTimeOffset instant, Site? site) =>
-        CalculateBody(instant, site ?? default, Body.Jupiter, out _, europa: true, geocentric: site is null);
+        CalculateBody(instant, site ?? default, Body.Jupiter, out _, moon: Satellite.Europa, geocentric: site is null);
 
     public static LunarAtlasGeometry CalculateGanymede(DateTimeOffset instant, Site? site) =>
-        CalculateBody(instant, site ?? default, Body.Jupiter, out _, ganymede: true, geocentric: site is null);
+        CalculateBody(instant, site ?? default, Body.Jupiter, out _, moon: Satellite.Ganymede, geocentric: site is null);
+
+    public static LunarAtlasGeometry CalculateCallisto(DateTimeOffset instant, Site? site) =>
+        CalculateBody(instant, site ?? default, Body.Jupiter, out _, moon: Satellite.Callisto, geocentric: site is null);
 
     public static LunarAtlasGeometry CalculateVenus(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Venus, out _);
@@ -90,7 +93,9 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateSaturn(DateTimeOffset instant, Site? site, out double solarRadius) =>
         CalculateBody(instant, site ?? default, Body.Saturn, out solarRadius, geocentric: site is null);
 
-    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false, bool europa = false, bool ganymede = false, bool geocentric = false) {
+    private enum Satellite { None, Enceladus, Io, Europa, Ganymede, Callisto }
+
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, Satellite moon = Satellite.None, bool geocentric = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
@@ -118,7 +123,7 @@ public readonly record struct LunarAtlasGeometry(
         var pole = Unit(axis.north);
         double ra = axis.ra * 15 * Radians;
         double spin = axis.spin * Radians;
-        if (enceladus) {
+        if (moon == Satellite.Enceladus) {
             double centuries = emission.tt / 36525;
             ra = (40.66 - .036 * centuries) * Radians;
             double dec = (83.52 - .004 * centuries) * Radians;
@@ -126,7 +131,7 @@ public readonly record struct LunarAtlasGeometry(
                 (float)(Math.Cos(dec) * Math.Sin(ra)), (float)Math.Sin(dec));
             spin = (6.32 + 262.7318996 * emission.tt) % 360 * Radians;
         }
-        if (io) {
+        if (moon == Satellite.Io) {
             // NAIF pck00011, BODY501, J3 and J4.
             double t = emission.tt / 36525;
             double j3 = (283.90 + 4850.7*t)*Radians, j4 = (355.80 + 1191.3*t)*Radians;
@@ -135,7 +140,7 @@ public readonly record struct LunarAtlasGeometry(
             pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
             spin = (200.39 + 203.4889538*emission.tt - .085*Math.Sin(j3) - .022*Math.Sin(j4)) % 360 * Radians;
         }
-        if (europa) {
+        if (moon == Satellite.Europa) {
             // NAIF pck00011, BODY502. Use the same light-time convention as Io.
             double t = emission.tt / 36525;
             double j4 = (355.80 + 1191.3*t)*Radians, j5 = (119.90 + 262.1*t)*Radians;
@@ -146,7 +151,7 @@ public readonly record struct LunarAtlasGeometry(
             spin = (36.022 + 101.3747235*emission.tt - .980*Math.Sin(j4) - .054*Math.Sin(j5)
                     - .014*Math.Sin(j6) - .008*Math.Sin(j7)) % 360 * Radians;
         }
-        if (ganymede) {
+        if (moon == Satellite.Ganymede) {
             // NAIF pck00011 BODY503. Jupiter supplies only the approximate sight line.
             double t = emission.tt / 36525;
             double j4 = (355.80 + 1191.3*t)*Radians, j5 = (119.90 + 262.1*t)*Radians;
@@ -156,6 +161,17 @@ public readonly record struct LunarAtlasGeometry(
             pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
             spin = (44.064 + 50.3176081*emission.tt + .033*Math.Sin(j4) - .389*Math.Sin(j5)
                     - .082*Math.Sin(j6)) % 360 * Radians;
+        }
+        if (moon == Satellite.Callisto) {
+            // NAIF pck00011 BODY504. J8 is distinct from Europa's J7.
+            double t = emission.tt / 36525;
+            double j5 = (119.90 + 262.1*t)*Radians, j6 = (229.80 + 64.3*t)*Radians;
+            double j8 = (113.35 + 6070.0*t)*Radians;
+            ra = (268.72 - .009*t - .068*Math.Sin(j5) + .590*Math.Sin(j6) + .010*Math.Sin(j8))*Radians;
+            double dec = (64.83 + .003*t - .029*Math.Cos(j5) + .254*Math.Cos(j6) - .004*Math.Cos(j8))*Radians;
+            pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
+            spin = (259.51 + 21.5710715*emission.tt + .061*Math.Sin(j5) - .533*Math.Sin(j6)
+                    - .009*Math.Sin(j8)) % 360 * Radians;
         }
         var node = new Vector3((float)-Math.Sin(ra), (float)Math.Cos(ra), 0);
         var equator = Vector3.Cross(pole, node);

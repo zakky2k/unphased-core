@@ -8,9 +8,13 @@ internal static class GalileoScenario {
         const double degrees = 180 / Math.PI;
         var errors = new List<string>();
         var geometry = new List<object>();
-        bool ganymede = request.GetProperty("scenario").ValueEquals("viewer.ganymede");
-        Func<DateTimeOffset, Site?, LunarAtlasGeometry> calculate = ganymede
-            ? LunarAtlasGeometry.CalculateGanymede : LunarAtlasGeometry.CalculateEuropa;
+        string scenario = request.GetProperty("scenario").GetString()!;
+        Func<DateTimeOffset, Site?, LunarAtlasGeometry> calculate = scenario switch {
+            "viewer.europa" => LunarAtlasGeometry.CalculateEuropa,
+            "viewer.ganymede" => LunarAtlasGeometry.CalculateGanymede,
+            "viewer.callisto" => LunarAtlasGeometry.CalculateCallisto,
+            _ => throw new ArgumentException("Unknown Galileo scenario.")
+        };
         foreach (var row in request.GetProperty("observer").EnumerateArray()) {
             var utc = row[0].GetDateTimeOffset();
             var g = calculate(utc, null);
@@ -26,9 +30,13 @@ internal static class GalileoScenario {
             if (Math.Abs(Vector3.Dot(site.Observer, site.Horizon)) > 1e-5 ||
                 Math.Abs(site.Horizon.Length() - 1) > 1e-5) errors.Add("horizon");
         }
-        if (ganymede) {
-            var products503 = GalileoGrid.Ganymede;
-            var body = AtlasBodies.All["ganymede"];
+        if (scenario is "viewer.ganymede" or "viewer.callisto") {
+            var body = AtlasBodies.All[scenario["viewer.".Length..]];
+            var grids = scenario == "viewer.callisto" ? GalileoGrid.Callisto : GalileoGrid.Ganymede;
+            if (!grids.Keys.ToHashSet().SetEquals(request.GetProperty("layers").EnumerateObject().Select(l => l.Name)))
+                errors.Add("source layers");
+            if (scenario == "viewer.callisto" && (grids["photo"].Width != 15138 || grids["photo"].Height != 7569 ||
+                grids["photo"].Radius != 2409300.0488 || body.RadiusKm != 2410.3)) errors.Add("Callisto radii or dimensions");
             foreach (var layer in request.GetProperty("layers").EnumerateObject()) {
                 foreach (string mode in new[] { "globe", "photo" }) {
                     var display = ViewerDisplaySettings.Resolve(body.DisplayProfile, mode,
@@ -41,14 +49,14 @@ internal static class GalileoScenario {
             }
             foreach (var row in request.GetProperty("gazetteerWest").EnumerateArray()) {
                 double east = -row[0].GetDouble(), lat = row[1].GetDouble();
-                if (products503["photo"].Cell(east, lat) != (row[2].GetInt32(), row[3].GetInt32()) ||
-                    products503["colour"].Cell(east, lat) != (row[5].GetInt32(), row[6].GetInt32()))
-                    errors.Add("Ganymede landmark " + row);
+                if (grids["photo"].Cell(east, lat) != (row[2].GetInt32(), row[3].GetInt32()) ||
+                    (grids.ContainsKey("colour") && grids["colour"].Cell(east, lat) != (row[5].GetInt32(), row[6].GetInt32())))
+                    errors.Add(body.Name + " landmark " + row);
             }
-            foreach (var grid in products503.Values)
+            foreach (var grid in grids.Values)
                 if (grid.Cell(0,0) != grid.Cell(360,0) || grid.Cell(.001,89.999) != (0,0))
-                    errors.Add("Ganymede seam or north pole");
-            return (errors.Count == 0 ? 0 : 1, new { scenario = "viewer.ganymede", errors, geometry, runtime });
+                    errors.Add(body.Name + " seam or north pole");
+            return (errors.Count == 0 ? 0 : 1, new { scenario, errors, geometry, runtime });
         }
         var products = GalileoGrid.Europa;
         var global = products["photo"];

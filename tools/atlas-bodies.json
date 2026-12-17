@@ -10,7 +10,8 @@
     {"id":"venus","displayProfile":"rasterColour","name":"Venus","title":"Venus Atlas","prefix":"/venus","radiusKm":6051,"vector":false,"globeHorizon":false,"adapter":"magellan","api":"/api/venus","regional":true,"photo":true,"terrain":true},
     {"id":"saturn","displayProfile":"rasterColour","name":"Saturn","title":"Saturn Atlas","prefix":"/saturn","radiusKm":60268,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/saturn","regional":false,"photo":true,"terrain":false},
     {"id":"europa","displayProfile":"mercury","name":"Europa","title":"Europa Atlas","prefix":"/europa","radiusKm":1560.8,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/europa","regional":true,"photo":true,"terrain":true},
-    {"id":"ganymede","displayProfile":"rasterColour","name":"Ganymede","title":"Ganymede Atlas","prefix":"/ganymede","radiusKm":2631.2,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/ganymede","regional":false,"photo":true,"terrain":false}
+    {"id":"ganymede","displayProfile":"rasterColour","name":"Ganymede","title":"Ganymede Atlas","prefix":"/ganymede","radiusKm":2631.2,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/ganymede","regional":false,"photo":true,"terrain":false},
+    {"id":"callisto","displayProfile":"mercury","name":"Callisto","title":"Callisto Atlas","prefix":"/callisto","radiusKm":2410.3,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/callisto","regional":false,"photo":true,"terrain":false}
   ],
   "pages":{"archive":"Local Archive","cache":"Cache Builder","viewer":"Viewer"},
   "controls":{
