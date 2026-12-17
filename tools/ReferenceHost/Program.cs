@@ -149,6 +149,29 @@ try {
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
         return RunBodies(document.RootElement, scenario, runtime);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.venus")) {
+        var errors = new List<string>();
+        foreach (var row in document.RootElement.GetProperty("pixels").EnumerateArray()) {
+            double lon = row[0].GetDouble(), lat = row[1].GetDouble();
+            if (VenusGrid.Global(lon,lat,8192) != (row[2].GetInt32(),row[3].GetInt32()) ||
+                VenusGrid.Radar(lon,lat) != (row[4].GetInt32(),row[5].GetInt32())) errors.Add("registration");
+        }
+        if (VenusGrid.Global(-180,0,8192) != VenusGrid.Global(180,0,8192) ||
+            VenusGrid.Radar(0,85).Y >= 0 || VenusGrid.Radar(0,-81).Y < VenusGrid.Height ||
+            VenusGrid.Elevation(0) != 0 || !float.IsNaN(VenusGrid.Elevation(-32768))) errors.Add("limits");
+        foreach (var row in document.RootElement.GetProperty("observer").EnumerateArray()) {
+            var frame = LunarAtlasGeometry.CalculateVenus(row[0].GetDateTimeOffset(), new Site(0,0,0));
+            var v = frame.Observer;
+            double lon = Math.Atan2(v.Y,v.X)*180/Math.PI, lat = Math.Asin(v.Z)*180/Math.PI;
+            var north = frame.EquatorialNorth;
+            double angle = Math.Atan2(-System.Numerics.Vector3.Cross(north, v).Z, north.Z)*180/Math.PI;
+            if (Math.Abs(Math.IEEERemainder(lon-row[1].GetDouble(),360)) > .5 ||
+                Math.Abs(lat-row[2].GetDouble()) > .1 ||
+                Math.Abs(Math.IEEERemainder(angle-row[3].GetDouble(),360)) > .1)
+                errors.Add($"{lon:F4}, {lat:F4}, {angle:F4}");
+        }
+        return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.jupiter")) {
         var errors = new List<string>();
         var axis = System.Numerics.Vector3.UnitX;

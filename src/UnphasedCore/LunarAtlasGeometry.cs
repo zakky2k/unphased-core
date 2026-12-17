@@ -74,6 +74,9 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateIo(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Jupiter, out _, io: true);
 
+    public static LunarAtlasGeometry CalculateVenus(DateTimeOffset instant, Site site) =>
+        CalculateBody(instant, site, Body.Venus, out _);
+
     public static LunarAtlasGeometry CalculateJupiter(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Jupiter, out _);
 
