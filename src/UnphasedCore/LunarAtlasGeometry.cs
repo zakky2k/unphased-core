@@ -65,7 +65,12 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateMercury(DateTimeOffset instant, Site site, out double solarRadius) =>
         CalculateBody(instant, site, Body.Mercury, out solarRadius);
 
-    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false) {
+    // Approximate sight line to Saturn, evaluated with the IAU Enceladus pole and
+    // prime meridian at emission (NAIF pck00011, BODY602). For visualisation only.
+    public static LunarAtlasGeometry CalculateEnceladus(DateTimeOffset instant, Site site) =>
+        CalculateBody(instant, site, Body.Saturn, out _, enceladus: true);
+
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
@@ -93,6 +98,14 @@ public readonly record struct LunarAtlasGeometry(
         var pole = Unit(axis.north);
         double ra = axis.ra * 15 * Radians;
         double spin = axis.spin * Radians;
+        if (enceladus) {
+            double centuries = emission.tt / 36525;
+            ra = (40.66 - .036 * centuries) * Radians;
+            double dec = (83.52 - .004 * centuries) * Radians;
+            pole = new Vector3((float)(Math.Cos(dec) * Math.Cos(ra)),
+                (float)(Math.Cos(dec) * Math.Sin(ra)), (float)Math.Sin(dec));
+            spin = (6.32 + 262.7318996 * emission.tt) % 360 * Radians;
+        }
         var node = new Vector3((float)-Math.Sin(ra), (float)Math.Cos(ra), 0);
         var equator = Vector3.Cross(pole, node);
         var prime = node * (float)Math.Cos(spin) + equator * (float)Math.Sin(spin);

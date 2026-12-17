@@ -128,7 +128,7 @@ async function startScene() {
     series.last = series.end ?? series.first + (series.count - 1) * series.step;
   }
   const bodyByName = new Map(bodies.map(body => [body.name, body]));
-  const atlasDestinations = new Map([['Moon', 'Moon Viewer'], ['Mars', 'Mars Viewer']]);
+  const atlasDestinations = new Map(Object.entries(window.atlasViewers ?? {}));
   const earth = bodyByName.get('Earth');
   const moon = bodyByName.get('Moon');
   const isLayerVisible = body => activeLayers.has(body.layer ?? 'planets')
@@ -1141,7 +1141,7 @@ async function startScene() {
     atlasButton.hidden = !selected;
     atlasButton.disabled = !destination;
     atlasButton.textContent = selected ? 'Switch to Atlas · ' + selected.name : 'Switch to Atlas';
-    atlasButton.title = destination ? 'Open ' + destination
+    atlasButton.title = destination ? 'Open ' + selected.name + ' Viewer'
       : 'Atlas has no Viewer for this body';
     byId('atlas-status').hidden = true;
     updateZoomControl();
@@ -1397,7 +1397,7 @@ async function startScene() {
     }
     try {
       await clockSession.applyToViewer(instant);
-      location.assign(body === 'Mars' ? '/mars/viewer' : '/viewer');
+      location.assign(atlasDestinations.get(body));
     } catch (error) {
       byId('atlas-status').textContent = error.message;
       byId('atlas-status').hidden = false;

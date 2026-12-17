@@ -23,6 +23,63 @@ int Write(int code, object result)
     return code;
 }
 
+int RunBodies(JsonElement request, JsonElement scenario, object runtime)
+{
+    var contract = request.TryGetProperty("fixture", out var fixture) ? fixture : AtlasBodies.Contract;
+    var registered = AtlasBodies.Read(contract);
+    var actual = registered.Values.Select((body, index) => new {
+        body.Id, body.Name, body.Title, api = contract.GetProperty("bodies")[index].GetProperty("api"),
+        body.Adapter, body.RadiusKm, body.DisplayProfile,
+        modes = new[] { "atlas", "globe", "photo" }.Where(mode => body.Supports(mode, false)).ToArray(),
+        globeHorizon = body.Supports("globe", true), body.Terrain, body.Regional
+    }).ToArray();
+    // Keep the approved baseline separate from the catalogue shared by both hosts.
+    var differences = new List<string>();
+    if (!request.TryGetProperty("expected", out var expected) || expected.ValueKind != JsonValueKind.Array ||
+        expected.GetArrayLength() != actual.Length) {
+        differences.Add("expected one entry per registered body");
+    } else {
+        for (int i = 0; i < actual.Length; i++) {
+            var observed = JsonSerializer.SerializeToElement(actual[i], json);
+            if (!JsonElement.DeepEquals(expected[i], observed)) differences.Add(actual[i].Id);
+        }
+    }
+    if (!request.TryGetProperty("fixture", out _)) {
+        var sources = new HashSet<string>();
+        var tests = new HashSet<string>();
+        if (!request.TryGetProperty("replays", out var replays) || replays.ValueKind != JsonValueKind.Object ||
+            replays.EnumerateObject().Count() != registered.Count) {
+            differences.Add("expected source and dock replays for every production body");
+        } else {
+            foreach (var id in registered.Keys) {
+                if (!replays.TryGetProperty(id, out var replay) ||
+                    !replay.TryGetProperty("source", out var source) || source.GetString() is not { Length: > 0 } file ||
+                    !sources.Add(file) || !replay.TryGetProperty("dock", out var dock) || dock.GetArrayLength() == 0 ||
+                    !dock.EnumerateArray().All(test => test.GetString() is { Length: > 0 } name && tests.Add(name)))
+                    differences.Add(id + " missing or repeated replay");
+            }
+        }
+    }
+    if (!request.TryGetProperty("formats", out var formats) ||
+        !JsonElement.DeepEquals(formats, contract.GetProperty("formats"))) differences.Add("formats");
+    if (differences.Count > 0)
+        return Write(1, new { scenario, status = "failed", differences, actual, runtime });
+
+    var bodies = registered.Values.Select((body, index) => {
+        var query = body.Prefix == "" ? "" : "?body=" + body.Id;
+        return new {
+            body.Id, body.Name, body.Title, body.Prefix, body.Terrain, body.DisplayProfile, actual[index].modes,
+            routes = new {
+                archive = body.Prefix == "" ? "/" : body.Prefix, cache = body.Prefix + "/cache",
+                viewer = body.Prefix + "/viewer", planner = "/planner" + query, orrery = "/orrery" + query
+            },
+            display = ViewerDisplaySettings.Resolve(body.DisplayProfile, "globe",
+                new Dictionary<string, bool> { ["elevation"] = body.Terrain }, new Dictionary<string, JsonElement>())
+        };
+    }).ToArray();
+    return Write(0, new { scenario, status = "passed", bodies, contract, viewerGroups = AtlasToolGroups.Viewer, runtime });
+}
+
 int RunSession(Scenario request, TimeZoneInfo zone, object runtime)
 {
     var actions = request.Actions.Deserialize<SessionActions>(json)
@@ -90,14 +147,25 @@ try {
         return Write(result.Code, result.Report);
     }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
-        var contract = document.RootElement.TryGetProperty("fixture", out var fixture) ? fixture : AtlasBodies.Contract;
-        var bodies = AtlasBodies.Read(contract).Values.Select(body => new {
-            body.Id, body.Title, body.Prefix, body.Terrain, body.DisplayProfile,
-            display = ViewerDisplaySettings.Resolve(body.DisplayProfile, "globe",
-                new Dictionary<string, bool> { ["elevation"] = body.Terrain }, new Dictionary<string, JsonElement>()),
-            modes = new[] { "atlas", "globe", "photo" }.Where(mode => body.Supports(mode, false)).ToArray()
-        }).ToArray();
-        return Write(0, new { scenario, bodies, contract, viewerGroups = AtlasToolGroups.Viewer, runtime });
+        return RunBodies(document.RootElement, scenario, runtime);
+    }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.enceladus")) {
+        var spec = AtlasBodies.All["enceladus"];
+        var errors = new List<string>();
+        if (spec.RadiusKm != 252 || spec.Adapter != "cassini" || !spec.Supports("photo", true)
+            || !spec.Supports("globe", false) || spec.Supports("atlas", false)) errors.Add("registration");
+        foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {
+            var cell = MercuryGrid.Cell(row[0].GetDouble(), row[1].GetDouble(), 14400, 7200);
+            if (cell != (row[2].GetInt32(), row[3].GetInt32())) errors.Add(row.ToString());
+        }
+        foreach (var row in document.RootElement.GetProperty("observer").EnumerateArray()) {
+            var geometry = LunarAtlasGeometry.CalculateEnceladus(row[0].GetDateTimeOffset(), new Site(0, 0, 0));
+            double lon = Math.Atan2(geometry.Observer.Y, geometry.Observer.X) * 180 / Math.PI;
+            double lat = Math.Asin(geometry.Observer.Z) * 180 / Math.PI;
+            if (Math.Abs(lon - row[1].GetDouble()) > .5 || Math.Abs(lat - row[2].GetDouble()) > .5)
+                errors.Add($"{lon:F3}, {lat:F3}");
+        }
+        return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
     }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.mercury-grid")) {
         var gridErrors = new List<string>();
