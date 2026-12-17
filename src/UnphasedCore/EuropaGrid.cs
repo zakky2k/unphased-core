@@ -1,0 +1,25 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+using System.Text.Json;
+
+namespace Zakfo.Unphased.Core;
+
+public sealed record EuropaGrid(string Name, string Sha256, int Width, int Height,
+                                double Left, double Top, double Pitch, double Radius) {
+    public static IReadOnlyDictionary<string, EuropaGrid> Products { get; } = Load();
+    private static Dictionary<string, EuropaGrid> Load() {
+        using var resource = typeof(EuropaGrid).Assembly.GetManifestResourceStream("EuropaProducts.json")
+            ?? throw new InvalidDataException("Missing Europa grids.");
+        return JsonSerializer.Deserialize<Dictionary<string, EuropaGrid>>(resource, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    }
+
+    // GeoTIFFs have a 180 E central meridian. Coordinates at the outer edge are outside.
+    public (int X, int Y) Cell(double east, double latitude) {
+        double scale = Radius * (Math.PI / 180);
+        return ((int)Math.Floor((((east % 360 + 360) % 360 - 180) * scale - Left) / Pitch),
+                (int)Math.Floor((Top - latitude * scale) / Pitch));
+    }
+
+    public (double East, double Latitude) Centre() =>
+        (180 + (Left + Width * Pitch / 2) / Radius * (180 / Math.PI),
+         (Top - Height * Pitch / 2) / Radius * (180 / Math.PI));
+}

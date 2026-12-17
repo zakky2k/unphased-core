@@ -74,6 +74,9 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateIo(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Jupiter, out _, io: true);
 
+    public static LunarAtlasGeometry CalculateEuropa(DateTimeOffset instant, Site? site) =>
+        CalculateBody(instant, site ?? default, Body.Jupiter, out _, europa: true, geocentric: site is null);
+
     public static LunarAtlasGeometry CalculateVenus(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Venus, out _);
 
@@ -84,7 +87,7 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateSaturn(DateTimeOffset instant, Site? site, out double solarRadius) =>
         CalculateBody(instant, site ?? default, Body.Saturn, out solarRadius, geocentric: site is null);
 
-    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false, bool geocentric = false) {
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false, bool europa = false, bool geocentric = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
@@ -128,6 +131,17 @@ public readonly record struct LunarAtlasGeometry(
             double dec = (64.50 + .003*t + .040*Math.Cos(j3) + .011*Math.Cos(j4))*Radians;
             pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
             spin = (200.39 + 203.4889538*emission.tt - .085*Math.Sin(j3) - .022*Math.Sin(j4)) % 360 * Radians;
+        }
+        if (europa) {
+            // NAIF pck00011, BODY502. Use the same light-time convention as Io.
+            double t = emission.tt / 36525;
+            double j4 = (355.80 + 1191.3*t)*Radians, j5 = (119.90 + 262.1*t)*Radians;
+            double j6 = (229.80 + 64.3*t)*Radians, j7 = (352.25 + 2382.6*t)*Radians;
+            ra = (268.08 - .009*t + 1.086*Math.Sin(j4) + .060*Math.Sin(j5) + .015*Math.Sin(j6) + .009*Math.Sin(j7))*Radians;
+            double dec = (64.51 + .003*t + .468*Math.Cos(j4) + .026*Math.Cos(j5) + .007*Math.Cos(j6) + .002*Math.Cos(j7))*Radians;
+            pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
+            spin = (36.022 + 101.3747235*emission.tt - .980*Math.Sin(j4) - .054*Math.Sin(j5)
+                    - .014*Math.Sin(j6) - .008*Math.Sin(j7)) % 360 * Radians;
         }
         var node = new Vector3((float)-Math.Sin(ra), (float)Math.Cos(ra), 0);
         var equator = Vector3.Cross(pole, node);

@@ -8,7 +8,8 @@
     {"id":"io","displayProfile":"rasterColour","name":"Io","title":"Io Atlas","prefix":"/io","radiusKm":1821.46,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/io","regional":true,"photo":true,"terrain":true},
     {"id":"jupiter","displayProfile":"rasterColour","name":"Jupiter","title":"Jupiter Atlas","prefix":"/jupiter","radiusKm":71492,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/jupiter","regional":false,"photo":true,"terrain":false},
     {"id":"venus","displayProfile":"rasterColour","name":"Venus","title":"Venus Atlas","prefix":"/venus","radiusKm":6051,"vector":false,"globeHorizon":false,"adapter":"magellan","api":"/api/venus","regional":true,"photo":true,"terrain":true},
-    {"id":"saturn","displayProfile":"rasterColour","name":"Saturn","title":"Saturn Atlas","prefix":"/saturn","radiusKm":60268,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/saturn","regional":false,"photo":true,"terrain":false}
+    {"id":"saturn","displayProfile":"rasterColour","name":"Saturn","title":"Saturn Atlas","prefix":"/saturn","radiusKm":60268,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/saturn","regional":false,"photo":true,"terrain":false},
+    {"id":"europa","displayProfile":"mercury","name":"Europa","title":"Europa Atlas","prefix":"/europa","radiusKm":1560.8,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/europa","regional":true,"photo":true,"terrain":true}
   ],
   "pages":{"archive":"Local Archive","cache":"Cache Builder","viewer":"Viewer"},
   "controls":{

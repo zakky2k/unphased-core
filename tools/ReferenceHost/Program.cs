@@ -149,6 +149,10 @@ try {
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
         return RunBodies(document.RootElement, scenario, runtime);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.europa")) {
+        var result = EuropaScenario.Run(document.RootElement, runtime);
+        return Write(result.Code, result.Report);
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.saturn")) {
         var result = SaturnScenario.Run(document.RootElement, runtime);
         return Write(result.Code, result.Report);
