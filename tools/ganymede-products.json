@@ -1,0 +1,26 @@
+{
+  "photo": {
+    "name": "Monochrome",
+    "url": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Ganymede_Voyager_GalileoSSI_global_mosaic_1km.tif",
+    "size": 136844537,
+    "sha256": "c2c8d9506b8cf8f7a0a90d823d9052e91c8d9885cf7267fdce8de8216f4df888",
+    "radius": 2632344.9707,
+    "left": -8270555.6754185,
+    "top": 4135277.8377093,
+    "pitch": 1000.0671917072,
+    "width": 16539,
+    "height": 8270
+  },
+  "colour": {
+    "name": "Enhanced colour",
+    "url": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m.tif",
+    "size": 199204541,
+    "sha256": "da47087e75bc530456d8206d5100ad3c687706353700b0cb44a8400957005a33",
+    "radius": 2632345.0,
+    "left": -8269755.621665,
+    "top": 4134877.810833,
+    "pitch": 1435.72146209,
+    "width": 11520,
+    "height": 5760
+  }
+}

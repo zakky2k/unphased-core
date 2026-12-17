@@ -149,8 +149,8 @@ try {
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("atlas.bodies")) {
         return RunBodies(document.RootElement, scenario, runtime);
     }
-    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.europa")) {
-        var result = EuropaScenario.Run(document.RootElement, runtime);
+    if (scenario.ValueKind == JsonValueKind.String && (scenario.ValueEquals("viewer.europa") || scenario.ValueEquals("viewer.ganymede"))) {
+        var result = GalileoScenario.Run(document.RootElement, runtime);
         return Write(result.Code, result.Report);
     }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.saturn")) {

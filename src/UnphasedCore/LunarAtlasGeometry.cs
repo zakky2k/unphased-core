@@ -77,6 +77,9 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateEuropa(DateTimeOffset instant, Site? site) =>
         CalculateBody(instant, site ?? default, Body.Jupiter, out _, europa: true, geocentric: site is null);
 
+    public static LunarAtlasGeometry CalculateGanymede(DateTimeOffset instant, Site? site) =>
+        CalculateBody(instant, site ?? default, Body.Jupiter, out _, ganymede: true, geocentric: site is null);
+
     public static LunarAtlasGeometry CalculateVenus(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Venus, out _);
 
@@ -87,7 +90,7 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateSaturn(DateTimeOffset instant, Site? site, out double solarRadius) =>
         CalculateBody(instant, site ?? default, Body.Saturn, out solarRadius, geocentric: site is null);
 
-    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false, bool europa = false, bool geocentric = false) {
+    private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, bool enceladus = false, bool io = false, bool europa = false, bool ganymede = false, bool geocentric = false) {
         var time = new AstroTime(instant.UtcDateTime);
         var observer = new Observer(site.Lat, site.Lon, site.Elev);
         var station = Astronomy.ObserverVector(time, observer, EquatorEpoch.J2000);
@@ -142,6 +145,17 @@ public readonly record struct LunarAtlasGeometry(
             pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
             spin = (36.022 + 101.3747235*emission.tt - .980*Math.Sin(j4) - .054*Math.Sin(j5)
                     - .014*Math.Sin(j6) - .008*Math.Sin(j7)) % 360 * Radians;
+        }
+        if (ganymede) {
+            // NAIF pck00011 BODY503. Jupiter supplies only the approximate sight line.
+            double t = emission.tt / 36525;
+            double j4 = (355.80 + 1191.3*t)*Radians, j5 = (119.90 + 262.1*t)*Radians;
+            double j6 = (229.80 + 64.3*t)*Radians;
+            ra = (268.20 - .009*t - .037*Math.Sin(j4) + .431*Math.Sin(j5) + .091*Math.Sin(j6))*Radians;
+            double dec = (64.57 + .003*t - .016*Math.Cos(j4) + .186*Math.Cos(j5) + .039*Math.Cos(j6))*Radians;
+            pole = new Vector3((float)(Math.Cos(dec)*Math.Cos(ra)), (float)(Math.Cos(dec)*Math.Sin(ra)), (float)Math.Sin(dec));
+            spin = (44.064 + 50.3176081*emission.tt + .033*Math.Sin(j4) - .389*Math.Sin(j5)
+                    - .082*Math.Sin(j6)) % 360 * Radians;
         }
         var node = new Vector3((float)-Math.Sin(ra), (float)Math.Cos(ra), 0);
         var equator = Vector3.Cross(pole, node);

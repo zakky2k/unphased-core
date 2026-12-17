@@ -3,13 +3,14 @@ using System.Text.Json;
 
 namespace Zakfo.Unphased.Core;
 
-public sealed record EuropaGrid(string Name, string Sha256, int Width, int Height,
+public sealed record GalileoGrid(string Name, string Sha256, int Width, int Height,
                                 double Left, double Top, double Pitch, double Radius) {
-    public static IReadOnlyDictionary<string, EuropaGrid> Products { get; } = Load();
-    private static Dictionary<string, EuropaGrid> Load() {
-        using var resource = typeof(EuropaGrid).Assembly.GetManifestResourceStream("EuropaProducts.json")
-            ?? throw new InvalidDataException("Missing Europa grids.");
-        return JsonSerializer.Deserialize<Dictionary<string, EuropaGrid>>(resource, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    public static IReadOnlyDictionary<string, GalileoGrid> Europa { get; } = Load("Europa");
+    public static IReadOnlyDictionary<string, GalileoGrid> Ganymede { get; } = Load("Ganymede");
+    private static Dictionary<string, GalileoGrid> Load(string name) {
+        using var resource = typeof(GalileoGrid).Assembly.GetManifestResourceStream(name + "Products.json")
+            ?? throw new InvalidDataException($"Missing {name} grids.");
+        return JsonSerializer.Deserialize<Dictionary<string, GalileoGrid>>(resource, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
     }
 
     // GeoTIFFs have a 180 E central meridian. Coordinates at the outer edge are outside.
