@@ -118,9 +118,11 @@ async function startScene() {
     {name: 'Pioneer 11', layer: 'voyager', color: '#f0b879', track: true},
     {name: 'New Horizons', layer: 'voyager', color: '#ffcb68', track: true}
   ];
+  // OrreryPack uses the astronomical name Moon for both state vectors and imagery.
+  const catalogueName = body => body.name === 'Lunar' ? 'Moon' : body.name;
   for (const body of bodies) {
     if (body.name === 'Sun') continue;
-    const series = catalogue.series[body.name];
+    const series = catalogue.series[catalogueName(body)];
     if (!series) throw Error('Missing ephemeris for ' + body.name);
     body.series = series;
     series.first = Date.parse(series.start);
@@ -580,7 +582,7 @@ async function startScene() {
   }
 
   function materialFor(body) {
-    if (imagery[body.name] || body.track) return null;
+    if (imagery[catalogueName(body)] || body.track) return null;
     if (body.layer === 'comet') return 'comet';
     if (body.layer === 'belt') return 'rock';
     if (body.name === 'Titan') return 'haze';
@@ -695,7 +697,7 @@ async function startScene() {
 
   function drawSphere({x, y, body, point}, radius, transform, positions) {
     const material = materialFor(body);
-    const map = material ? illustrativeMap(material) : surfaceMap(body.name);
+    const map = material ? illustrativeMap(material) : surfaceMap(catalogueName(body));
     const base = cometTints.get(body.name) ?? bodyColors.get(body.name);
     const phase = material ? [...body.name].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 97 / 97 : 0;
     const shape = irregularShapes.get(body.name);
