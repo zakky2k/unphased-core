@@ -1,7 +1,7 @@
 {
   "version": 1,
   "bodies": [
-    {"id":"moon","displayProfile":"moon","name":"Moon","title":"Lunar Atlas","prefix":"","radiusKm":1737.4,"vector":true,"globeHorizon":true,"adapter":"lunar","api":"/api/viewer","regional":true,"photo":true,"terrain":true},
+    {"id":"moon","archiveName":"Lunar","displayProfile":"moon","name":"Moon","title":"Lunar Atlas","prefix":"","radiusKm":1737.4,"vector":true,"globeHorizon":true,"adapter":"lunar","api":"/api/viewer","regional":true,"photo":true,"terrain":true},
     {"id":"mars","displayProfile":"mars","name":"Mars","title":"Mars Atlas","prefix":"/mars","radiusKm":3396.19,"vector":false,"globeHorizon":true,"adapter":"martian","api":"/api/mars/viewer","regional":true,"photo":true,"terrain":true},
     {"id":"mercury","displayProfile":"mercurySolar","name":"Mercury","title":"Mercury Atlas","prefix":"/mercury","radiusKm":2439.4,"vector":false,"globeHorizon":false,"adapter":"mdis","api":"/api/mercury","regional":false,"photo":true,"terrain":true},
     {"id":"enceladus","displayProfile":"mercury","name":"Enceladus","title":"Enceladus Atlas","prefix":"/enceladus","radiusKm":252,"vector":false,"globeHorizon":false,"adapter":"cassini","api":"/api/enceladus","regional":false,"photo":true,"terrain":true},
@@ -20,6 +20,6 @@
     "cache":["recipe-preview","recipe-output-layer","copernicus-build"],
     "viewer":["mode","zoom","palette","orientation","scrub","date","time","arrange"]
   },
-  "settings":{"global":["cpuPercent","ramPercent","maxConversions","maxFileChecks"],"body":{"autoPreview":true,"reserveGB":5}},
+  "settings":{"global":["cpuPercent","ramPercent","maxConversions","maxFileChecks","autoPreview"],"body":{"reserveGB":5},"defaults":{"autoPreview":true}},
   "formats":{"photo":["deflate","png","jpeg"],"terrain":["deflate","height-delta","height-delta-rounded"]}
 }
