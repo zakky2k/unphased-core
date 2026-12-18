@@ -38,10 +38,10 @@ public static class AtlasBodies
                 row.GetProperty(key).GetBoolean();
             if (string.IsNullOrEmpty(body.DisplayProfile)) throw new InvalidDataException("Missing viewer display profile");
             if (string.IsNullOrEmpty(body.Id) || string.IsNullOrEmpty(body.Adapter) ||
-                body.Prefix != (body.Id == "moon" ? "" : "/" + body.Id) || !(body.RadiusKm > 0) ||
+                body.Prefix != (body.Id == "lunar" ? "" : "/" + body.Id) || !(body.RadiusKm > 0) ||
                 !bodies.TryAdd(body.Id, body)) throw new InvalidDataException("Invalid body " + body.Id);
         }
-        if (!bodies.ContainsKey("moon")) throw new InvalidDataException("Missing Atlas root");
+        if (!bodies.ContainsKey("lunar")) throw new InvalidDataException("Missing Atlas root");
         return bodies.AsReadOnly();
     }
 }

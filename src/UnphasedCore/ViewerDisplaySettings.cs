@@ -74,7 +74,7 @@ public static class ViewerDisplaySettings
                 active = false;
                 settings[control.Id] = control.Defaults[body];
             }
-            bool visible = control.Group != "photo" || (Has("photo") && (body != "moon" || mode == "photo" || globePhoto));
+            bool visible = control.Group != "photo" || (Has("photo") && (body != "lunar" || mode == "photo" || globePhoto));
             if (active && visible && (modes is null || modes.Contains(mode))) available.Add(control.Id);
             // Mode restrictions govern controls. For example Mars Photo still
             // uses the retained GPU preference for terrain shadows.

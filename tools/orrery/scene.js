@@ -91,7 +91,7 @@ async function startScene() {
     {name: 'Halley’s Comet', layer: 'comet', color: '#89efdc', period: 27500},
     {name: 'Encke', layer: 'comet', color: '#a2ddd4', period: 1205},
     {name: 'Hale–Bopp', layer: 'comet', color: '#b5eee5', period: 925000},
-    {name: 'Moon', layer: 'moon', color: '#d8dde9', orbitRadius: .00257, period: 27.3, parent: 'Earth'},
+    {name: 'Lunar', layer: 'moon', color: '#d8dde9', orbitRadius: .00257, period: 27.3, parent: 'Earth'},
     {name: 'Phobos', layer: 'moon', color: '#c4ac9f', orbitRadius: .000063, period: .319, parent: 'Mars'},
     {name: 'Deimos', layer: 'moon', color: '#cdb9ac', orbitRadius: .000157, period: 1.26, parent: 'Mars'},
     {name: 'Io', layer: 'moon', color: '#fae096', orbitRadius: .00282, period: 1.77, parent: 'Jupiter'},
@@ -130,7 +130,7 @@ async function startScene() {
   const bodyByName = new Map(bodies.map(body => [body.name, body]));
   const atlasDestinations = new Map(Object.entries(window.atlasViewers ?? {}));
   const earth = bodyByName.get('Earth');
-  const moon = bodyByName.get('Moon');
+  const moon = bodyByName.get('Lunar');
   const isLayerVisible = body => activeLayers.has(body.layer ?? 'planets')
     && (!body.requiredLayer || activeLayers.has(body.requiredLayer));
   const isSceneBodyVisible = body => isLayerVisible(body)
@@ -143,7 +143,7 @@ async function startScene() {
     Ceres: 470, Vesta: 263, Pallas: 256, Hygiea: 217, Pluto: 1188, Eris: 1163,
     Haumea: 780, Makemake: 715, Quaoar: 555, Sedna: 500,
     'Halley’s Comet': 5.5, Encke: 2.4, 'Hale–Bopp': 30,
-    Moon: 1737, Phobos: 11, Deimos: 6, Io: 1822, Europa: 1561, Ganymede: 2634,
+    Lunar: 1737, Phobos: 11, Deimos: 6, Io: 1822, Europa: 1561, Ganymede: 2634,
     Callisto: 2410, Mimas: 198, Enceladus: 252, Tethys: 531, Dione: 561, Rhea: 764,
     Titan: 2575, Iapetus: 735, Miranda: 236, Ariel: 579, Umbriel: 585, Titania: 789,
     Oberon: 761, Triton: 1353, Charon: 606
@@ -153,7 +153,7 @@ async function startScene() {
   const zoomStep = Math.log(2) / 8;
   const orbitLimit = () => 2.2 * radiusAu(focus ?? bodies[0]);
   const glyphBounds = new Map(Object.entries({
-    Sun: [9, 76, 247, 247], Moon: [269, 84, 229, 228],
+    Sun: [9, 76, 247, 247], Lunar: [269, 84, 229, 228],
     Mercury: [516, 84, 220, 227], Venus: [755, 84, 225, 228], Mars: [1005, 83, 235, 232],
     Jupiter: [11, 380, 242, 244], Saturn: [256, 409, 254, 174],
     Uranus: [511, 382, 231, 235], Neptune: [753, 383, 224, 235]
@@ -201,7 +201,7 @@ async function startScene() {
   };
   // Geometric event samples. Apparent contact times include light travel.
   const shadowExamples = new Map([
-    ['Moon', Date.UTC(2025, 2, 14, 6, 58)],
+    ['Lunar', Date.UTC(2025, 2, 14, 6, 58)],
     ['Jupiter', Date.UTC(2025, 2, 14, 18, 15)],
     ['Saturn', Date.UTC(2025, 7, 3, 8, 30)]
   ]);
@@ -1109,7 +1109,7 @@ async function startScene() {
       status = focus.series && !position(focus)
         ? coverageText(focus)
         : view === 'observer' ? focus.name + (observation ? ' from Earth · Apparent, airless' : ' from Earth · Geometric estimate')
-        : focus === earth ? 'Following Earth · Moon shown'
+        : focus === earth ? 'Following Earth · Lunar shown'
         : 'Following ' + focus.name + (focus.parent ? ' · ' + focus.parent + ' system' : '')
           + (visibleSpacecraftModel ? ' · NASA ' + visibleSpacecraftModel + ' model'
             : materialFor(focus) ? ' · Illustrative surface' : '');
@@ -1325,17 +1325,17 @@ async function startScene() {
     enableLayer('planets');
     // Hide enlarged foreground moon markers in the planet close-ups so the shadows are visible.
     if (dock) {
-      if (target === 'Moon') activeLayers.add('moon');
+      if (target === 'Lunar') activeLayers.add('moon');
       else activeLayers.delete('moon');
       overlays.add('shadows');
     } else {
-      byId('layers').querySelector('[value="moon"]').checked = target === 'Moon';
+      byId('layers').querySelector('[value="moon"]').checked = target === 'Lunar';
       byId('overlays').querySelector('[value="shadows"]').checked = true;
     }
     applyLayers();
     applyOverlays();
     seek(shadowExamples.get(target));
-    if (target === 'Moon') {
+    if (target === 'Lunar') {
       selectEarthView(moon);
     } else {
       const body = bodyByName.get(target);
