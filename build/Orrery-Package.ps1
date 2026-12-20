@@ -1,10 +1,13 @@
-# Exact packaged files owned by the embedded Orrery, including redistribution notices.
-$OrreryPackageFiles = @(
-    'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll',
-    'Microsoft.Windows.SDK.NET.dll', 'WinRT.Runtime.dll', 'WebView2Loader.dll',
-    'orrery/ASSETS.md', 'orrery/catalogue.json', 'orrery/earth-blue-marble.jpg',
-    'orrery/globe.js', 'orrery/glyphs.png', 'orrery/models.bin',
-    'orrery/saturn-ring-profile.js', 'orrery/scene.js', 'orrery/spacecraft-view.bundle.js',
-    'orrery/states.bin', 'orrery/THREE-LICENSE.txt', 'orrery/viewport.html',
-    'orrery/WebView2-LICENSE.txt', 'orrery/WebView2-NOTICE.txt'
+# Plugin-only payload. Keep the CPU recovery path and the two shaders with the private renderer.
+$OrreryRendererFiles = @(
+    'adapter.js', 'Unphased.Orrery.dll', 'Unphased.Orrery.deps.json',
+    'atlas_d2.dll', 'wgpu_native-release.dll', 'globe.wgsl', 'ship.wgsl',
+    'ClearScript.Core.dll', 'ClearScript.V8.dll', 'ClearScript.V8.ICUData.dll',
+    'ClearScriptV8.win-x64.dll', 'Newtonsoft.Json.dll', 'SkiaSharp.dll', 'libSkiaSharp.dll',
+    'NOTICES.txt'
 )
+$OrreryPackageFiles = @(
+    'orrery/ASSETS.md', 'orrery/catalogue.json', 'orrery/earth-blue-marble.jpg',
+    'orrery/glyphs.png', 'orrery/models.bin', 'orrery/saturn-ring-profile.js',
+    'orrery/scene.js', 'orrery/states.bin'
+) + @($OrreryRendererFiles | ForEach-Object { "renderer/$_" })

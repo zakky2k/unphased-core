@@ -176,7 +176,8 @@ async function startScene() {
   const surfaceBudget = 64 * 1024 * 1024; // Two full 4096 x 2048 RGBA maps.
   const illustrativeMaps = new Map();
   const sphereBuffers = new Map();
-  const globe = createGlobeRenderer();
+  const globe = !dock && typeof createAtlasGlobeRenderer === 'function'
+    ? createAtlasGlobeRenderer(canvas, invalidate) : createGlobeRenderer();
   const bodyColors = new Map(bodies.map(body => {
     const color = Number.parseInt(body.color.slice(1), 16);
     return [body.name, [color >> 16, (color >> 8) & 255, color & 255]];

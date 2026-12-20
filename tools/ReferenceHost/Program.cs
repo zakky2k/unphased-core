@@ -337,6 +337,10 @@ try {
         var result = TerrainShadowScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("orrery.render")) {
+        var result = OrreryRenderScenario.Run(document.RootElement, Path.GetDirectoryName(Path.GetFullPath(path))!, runtime);
+        return Write(result.Code, result.Report);
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("orrery.ephemeris")) {
         var result = OrreryScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);

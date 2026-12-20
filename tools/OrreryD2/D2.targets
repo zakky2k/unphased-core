@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup Condition="'$(D2)' == 'true'">
     <DefineConstants>$(DefineConstants);D2</DefineConstants>
-    <BridgeRoot>$(MSBuildThisFileDirectory)../../artifacts/UPN-245/d2/</BridgeRoot>
+    <BridgeRoot Condition="'$(BridgeRoot)' == ''">$(MSBuildThisFileDirectory)../../artifacts/UPN-245/d2/</BridgeRoot>
   </PropertyGroup>
   <ItemGroup Condition="'$(D2)' == 'true'">
     <Compile Remove="$(MSBuildThisFileDirectory)../OrreryComparison/Gpu.cs"/>
