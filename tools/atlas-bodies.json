@@ -11,7 +11,10 @@
     {"id":"saturn","displayProfile":"rasterColour","name":"Saturn","title":"Saturn Atlas","prefix":"/saturn","radiusKm":60268,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/saturn","regional":false,"photo":true,"terrain":false},
     {"id":"europa","displayProfile":"mercury","name":"Europa","title":"Europa Atlas","prefix":"/europa","radiusKm":1560.8,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/europa","regional":true,"photo":true,"terrain":true},
     {"id":"ganymede","displayProfile":"rasterColour","name":"Ganymede","title":"Ganymede Atlas","prefix":"/ganymede","radiusKm":2631.2,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/ganymede","regional":false,"photo":true,"terrain":false},
-    {"id":"callisto","displayProfile":"mercury","name":"Callisto","title":"Callisto Atlas","prefix":"/callisto","radiusKm":2410.3,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/callisto","regional":false,"photo":true,"terrain":false}
+    {"id":"callisto","displayProfile":"mercury","name":"Callisto","title":"Callisto Atlas","prefix":"/callisto","radiusKm":2410.3,"vector":false,"globeHorizon":false,"adapter":"galileo","api":"/api/callisto","regional":false,"photo":true,"terrain":false},
+    {"id":"titan","displayProfile":"mercury","name":"Titan","title":"Titan Atlas","prefix":"/titan","radiusKm":2574.76,"vector":false,"globeHorizon":false,"adapter":"cassini","api":"/api/titan","regional":true,"photo":true,"terrain":false},
+    {"id":"uranus","displayProfile":"rasterColour","name":"Uranus","title":"Uranus Atlas","prefix":"/uranus","radiusKm":25559,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/uranus","regional":false,"photo":true,"terrain":false},
+    {"id":"neptune","displayProfile":"rasterColour","name":"Neptune","title":"Neptune Atlas","prefix":"/neptune","radiusKm":24764,"vector":false,"globeHorizon":false,"adapter":"opal","api":"/api/neptune","regional":false,"photo":true,"terrain":false}
   ],
   "pages":{"archive":"Local Archive","cache":"Cache Builder","viewer":"Viewer"},
   "controls":{

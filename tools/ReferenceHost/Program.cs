@@ -180,6 +180,28 @@ try {
         }
         return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
     }
+    if (scenario.ValueKind == JsonValueKind.String && (scenario.ValueEquals("viewer.uranus") || scenario.ValueEquals("viewer.neptune"))) {
+        string body = scenario.ValueEquals("viewer.uranus") ? "uranus" : "neptune";
+        var errors = new List<string>();
+        var axis = System.Numerics.Vector3.UnitX;
+        var pole = System.Numerics.Vector3.UnitZ;
+        float limb = body == "uranus" ? 24973f / 25559f : 24341f / 24764f;
+        if (!IceGiantGrid.Intersect(body, axis, pole * (limb - .001f), out _) ||
+            IceGiantGrid.Intersect(body, axis, pole * (limb + .001f), out _)) errors.Add("limb");
+        foreach (var row in document.RootElement.GetProperty("observer").EnumerateArray()) {
+            var frame = LunarAtlasGeometry.CalculateIceGiant(row[0].GetDateTimeOffset(), new Site(0,0,0), body);
+            var view = frame.Observer;
+            if (!IceGiantGrid.Intersect(body, view, default, out var normal)) throw new InvalidDataException();
+            double lon = (body == "uranus" ? 1 : -1) * Math.Atan2(normal.Y, normal.X)*180/Math.PI;
+            double lat = Math.Asin(normal.Z)*180/Math.PI;
+            var north = frame.EquatorialNorth;
+            double angle = Math.Atan2(-System.Numerics.Vector3.Cross(north, view).Z, north.Z)*180/Math.PI;
+            if (Math.Abs(Math.IEEERemainder(lon-row[1].GetDouble(),360)) > .5 ||
+                Math.Abs(lat-row[2].GetDouble()) > .1 || Math.Abs(Math.IEEERemainder(angle-row[3].GetDouble(),360)) > .1)
+                errors.Add($"{lon:F4}, {lat:F4}, {angle:F4}");
+        }
+        return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.jupiter")) {
         var errors = new List<string>();
         var axis = System.Numerics.Vector3.UnitX;
@@ -223,6 +245,28 @@ try {
             double lat = Math.Asin(view.Z) * 180 / Math.PI;
             if (Math.Abs(lon-row[1].GetDouble()) > .5 || Math.Abs(lat-row[2].GetDouble()) > .5)
                 errors.Add($"{lon:F3}, {lat:F3}");
+        }
+        return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
+    }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("viewer.titan")) {
+        var spec = AtlasBodies.All["titan"];
+        var errors = new List<string>();
+        if (spec.RadiusKm != 2574.76 || spec.Adapter != "cassini" || !spec.Supports("photo", true)
+            || !spec.Supports("globe", false) || spec.Supports("atlas", false)) errors.Add("registration");
+        foreach (var row in document.RootElement.GetProperty("cells").EnumerateArray()) {
+            var cell = TitanGrid.All[row[0].GetString()!].Cell(row[1].GetDouble(), row[2].GetDouble());
+            if (cell != (row[3].GetInt32(), row[4].GetInt32())) errors.Add($"{row} {cell}");
+        }
+        foreach (var row in document.RootElement.GetProperty("observer").EnumerateArray()) {
+            var instant = new DateTimeOffset(2026,1,row[0].GetInt32(),0,0,0,TimeSpan.Zero);
+            var g = LunarAtlasGeometry.CalculateTitan(instant, new Site(0,0,0));
+            double west = -Math.Atan2(g.Observer.Y,g.Observer.X)*180/Math.PI;
+            double latitude = Math.Asin(g.Observer.Z)*180/Math.PI;
+            double pole = Math.Atan2(System.Numerics.Vector3.Dot(g.North, System.Numerics.Vector3.Cross(g.Observer,g.EquatorialNorth)),
+                                     System.Numerics.Vector3.Dot(g.North,g.EquatorialNorth))*180/Math.PI;
+            if (Math.Abs(Math.IEEERemainder(west-row[1].GetDouble(),360)) > .5 ||
+                Math.Abs(latitude-row[2].GetDouble()) > .1 || Math.Abs(pole-row[3].GetDouble()) > .1)
+                errors.Add($"{west:F4}, {latitude:F4}, {pole:F4}");
         }
         return Write(errors.Count == 0 ? 0 : 1, new { scenario, errors, runtime });
     }

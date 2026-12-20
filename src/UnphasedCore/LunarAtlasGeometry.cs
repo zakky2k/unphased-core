@@ -65,6 +65,9 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateMercury(DateTimeOffset instant, Site site, out double solarRadius, bool globe = false) =>
         CalculateBody(instant, site, Body.Mercury, out solarRadius, globe);
 
+    public static LunarAtlasGeometry CalculateTitan(DateTimeOffset instant, Site site) =>
+        CalculateBody(instant, site, Body.Saturn, out _, moon: Satellite.Titan);
+
     // Approximate sight line to Saturn, evaluated with the IAU Enceladus pole and
     // prime meridian at emission (NAIF pck00011, BODY602). For visualisation only.
     public static LunarAtlasGeometry CalculateEnceladus(DateTimeOffset instant, Site site) =>
@@ -86,6 +89,12 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateVenus(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Venus, out _);
 
+    public static LunarAtlasGeometry CalculateIceGiant(DateTimeOffset instant, Site site, string body) =>
+        CalculateBody(instant, site, body switch {
+            "uranus" => Body.Uranus, "neptune" => Body.Neptune,
+            _ => throw new ArgumentOutOfRangeException(nameof(body))
+        }, out _);
+
     public static LunarAtlasGeometry CalculateJupiter(DateTimeOffset instant, Site site) =>
         CalculateBody(instant, site, Body.Jupiter, out _);
 
@@ -93,7 +102,7 @@ public readonly record struct LunarAtlasGeometry(
     public static LunarAtlasGeometry CalculateSaturn(DateTimeOffset instant, Site? site, out double solarRadius) =>
         CalculateBody(instant, site ?? default, Body.Saturn, out solarRadius, geocentric: site is null);
 
-    private enum Satellite { None, Enceladus, Io, Europa, Ganymede, Callisto }
+    private enum Satellite { None, Enceladus, Io, Europa, Ganymede, Callisto, Titan }
 
     private static LunarAtlasGeometry CalculateBody(DateTimeOffset instant, Site site, Body body, out double solarRadius, bool globe = false, Satellite moon = Satellite.None, bool geocentric = false) {
         var time = new AstroTime(instant.UtcDateTime);
@@ -123,6 +132,19 @@ public readonly record struct LunarAtlasGeometry(
         var pole = Unit(axis.north);
         double ra = axis.ra * 15 * Radians;
         double spin = axis.spin * Radians;
+        if (moon == Satellite.Titan) {
+            // NAIF pck00011 BODY606. Use the same Saturn sight line as Enceladus.
+            ra = 39.4827 * Radians;
+            double dec = 83.4279 * Radians;
+            pole = new Vector3((float)(Math.Cos(dec) * Math.Cos(ra)),
+                (float)(Math.Cos(dec) * Math.Sin(ra)), (float)Math.Sin(dec));
+            spin = (186.5855 + 22.5769768 * emission.tt) % 360 * Radians;
+        }
+        // NAIF pck00011 BODY899 replaces the older prime meridian and spin rate.
+        if (body == Body.Neptune) {
+            double n = (357.85 + 52.316 * emission.tt / 36525) * Radians;
+            spin = (249.978 + 541.1397757 * emission.tt - .48 * Math.Sin(n)) % 360 * Radians;
+        }
         if (moon == Satellite.Enceladus) {
             double centuries = emission.tt / 36525;
             ra = (40.66 - .036 * centuries) * Radians;

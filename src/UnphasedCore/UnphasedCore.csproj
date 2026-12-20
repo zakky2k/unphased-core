@@ -10,6 +10,7 @@
     <EmbeddedResource Include="../../tools/saturn-views.json" LogicalName="SaturnViews.json" />
     <EmbeddedResource Include="../../tools/saturn-profile-v1.bin" LogicalName="SaturnProfile.v1" />
     <EmbeddedResource Include="../../tools/saturn-opal-2025.bin" LogicalName="SaturnOpal.2025" />
+    <EmbeddedResource Include="../../tools/titan-products.json" LogicalName="TitanProducts.json" />
     <EmbeddedResource Include="../../tools/callisto-products.json" LogicalName="CallistoProducts.json" />
     <EmbeddedResource Include="../../tools/ganymede-products.json" LogicalName="GanymedeProducts.json" />
     <EmbeddedResource Include="../../tools/europa-products.json" LogicalName="EuropaProducts.json" />

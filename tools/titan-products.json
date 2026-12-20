@@ -1,0 +1,377 @@
+{
+  "photo": {
+    "name": "Global",
+    "width": 23048,
+    "height": 11524,
+    "doi": "10.5066/P14FAEKS",
+    "url": "https://www.sciencebase.gov/catalog/file/get/68a5107ad4be02198e361c35?f=__disk__ff%2Ff7%2Fe8%2Ffff7e866f80c4de7221c454ea366d6405dedc45f",
+    "file": "Titan_Controlled_GlobalEqui_V6NoArcEdgesClouds_702M_WeightedAverage_ComboIncV2Ema60_Sharpen31x31.tif",
+    "size": 1062513466,
+    "sha256": "bd5fd8b25da060658ee97b0dd5b51e8aa2acee56482e36a5e22f4154dbe691fa"
+  },
+  "north": {
+    "name": "North polar",
+    "width": 4498,
+    "height": 4498,
+    "doi": "10.5066/P14FAEKS",
+    "url": "https://www.sciencebase.gov/catalog/file/get/68a5107ad4be02198e361c35?f=__disk__df%2F1d%2F61%2Fdf1d61bb4a68d18a5c3a99e261ec3f4484ac13ec",
+    "file": "Titan_Controlled_NPola_V6NoArcEdgesClouds_702M_WeightedAverage_ComboIncV2Ema60_Sharpen31x31.tif",
+    "size": 80955672,
+    "sha256": "f27ac856ebbc3b4f1d0e70651ea25b7096511f5a5c0fd60efac6fa3481614436"
+  },
+  "south": {
+    "name": "South polar",
+    "width": 4498,
+    "height": 4498,
+    "doi": "10.5066/P14FAEKS",
+    "url": "https://www.sciencebase.gov/catalog/file/get/68a5107ad4be02198e361c35?f=__disk__1e%2F16%2F0d%2F1e160df97fc03f309ca3610e3e264f90a6986011",
+    "file": "Titan_Controlled_SPola_V6NoArcEdgesClouds_702M_WeightedAverage_ComboIncV2Ema60_Sharpen31x31.tif",
+    "size": 80955672,
+    "sha256": "c47730cb79df0bc0a59144b217f9d898c26b2a61fa1310027e9fb611e004ef1d"
+  },
+  "radar00n036": {
+    "name": "00N036",
+    "width": 9216,
+    "height": 5504,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N036_T126S00_V01.IMG.gz",
+    "file": "MIBEH00N036_T126S00_V01.IMG.gz",
+    "size": 37610336,
+    "sha256": "1e4cda790890a0acf6c097feada6963b08733971bb2e3bc06ca285eb2fdb120a",
+    "label": {
+      "name": "MIBEH00N036_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N036_T126S00_V01.LBL",
+      "bytes": 5514,
+      "sha256": "ff9b7bebb3e6ed60bd09fe839876c102e136625c6435de5ef4cb77a911b2ea01"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -21.5,
+      "MAXIMUM_LATITUDE": 21.5,
+      "WESTERNMOST_LONGITUDE": 72.0,
+      "EASTERNMOST_LONGITUDE": 0.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar00n108": {
+    "name": "00N108",
+    "width": 9216,
+    "height": 5504,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N108_T126S00_V01.IMG.gz",
+    "file": "MIBEH00N108_T126S00_V01.IMG.gz",
+    "size": 36958331,
+    "sha256": "3bd24868d079a3f04e48180da0717441437214fd361d80ac2a69c4fdee3063de",
+    "label": {
+      "name": "MIBEH00N108_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N108_T126S00_V01.LBL",
+      "bytes": 5748,
+      "sha256": "e778a4b4c8467f3d4c25e6061fdeae598441211b4fc2ce61f6e96359df6f7741"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -21.5,
+      "MAXIMUM_LATITUDE": 21.5,
+      "WESTERNMOST_LONGITUDE": 144.0,
+      "EASTERNMOST_LONGITUDE": 72.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar00n180": {
+    "name": "00N180",
+    "width": 9216,
+    "height": 5504,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N180_T126S00_V01.IMG.gz",
+    "file": "MIBEH00N180_T126S00_V01.IMG.gz",
+    "size": 41096402,
+    "sha256": "74b4f77a0c4962afc7d8775c0f7c430f563359b0172dc318069782f324c24943",
+    "label": {
+      "name": "MIBEH00N180_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N180_T126S00_V01.LBL",
+      "bytes": 6175,
+      "sha256": "3045a1f0b4aaa654118be042306ef815cb58b1166771d70149625b6184d7f64f"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -21.5,
+      "MAXIMUM_LATITUDE": 21.5,
+      "WESTERNMOST_LONGITUDE": 216.0,
+      "EASTERNMOST_LONGITUDE": 144.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar00n252": {
+    "name": "00N252",
+    "width": 9216,
+    "height": 5504,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N252_T126S00_V01.IMG.gz",
+    "file": "MIBEH00N252_T126S00_V01.IMG.gz",
+    "size": 37044658,
+    "sha256": "a0242d55ccdc33d24bcf423097910620386c6cd9fb2cea66093ff3a8209e8aeb",
+    "label": {
+      "name": "MIBEH00N252_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N252_T126S00_V01.LBL",
+      "bytes": 5317,
+      "sha256": "7614014158dcdc489f64d7fd0ced97627acb44b44f234f001f31dfd9cd630af4"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -21.5,
+      "MAXIMUM_LATITUDE": 21.5,
+      "WESTERNMOST_LONGITUDE": 288.0,
+      "EASTERNMOST_LONGITUDE": 216.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar00n324": {
+    "name": "00N324",
+    "width": 9216,
+    "height": 5504,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N324_T126S00_V01.IMG.gz",
+    "file": "MIBEH00N324_T126S00_V01.IMG.gz",
+    "size": 32254953,
+    "sha256": "b4a80dd751ca91964e6931850a9c8155f5eed531942ff7299d9efb523c7a833b",
+    "label": {
+      "name": "MIBEH00N324_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH00N324_T126S00_V01.LBL",
+      "bytes": 5286,
+      "sha256": "5e694b8fb35fc0dcff2322f81cb54537b1bd4c487321d9a38e6e6ba8e6780576"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -21.5,
+      "MAXIMUM_LATITUDE": 21.5,
+      "WESTERNMOST_LONGITUDE": 360.0,
+      "EASTERNMOST_LONGITUDE": 288.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43n045": {
+    "name": "43N045",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N045_T126S00_V01.IMG.gz",
+    "file": "MIBEH43N045_T126S00_V01.IMG.gz",
+    "size": 36389619,
+    "sha256": "a81f10741c64473e96dca964274cce7665de805a6d164fffde379e472c150e69",
+    "label": {
+      "name": "MIBEH43N045_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N045_T126S00_V01.LBL",
+      "bytes": 5450,
+      "sha256": "2b422bb3cc2f3e83cad71028ca3d7385d8a2d7ffede526fa96990d259c343ec1"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": 21.5,
+      "MAXIMUM_LATITUDE": 65.5,
+      "WESTERNMOST_LONGITUDE": 90.0,
+      "EASTERNMOST_LONGITUDE": 0.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43n135": {
+    "name": "43N135",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N135_T126S00_V01.IMG.gz",
+    "file": "MIBEH43N135_T126S00_V01.IMG.gz",
+    "size": 33209429,
+    "sha256": "1fef79004fea93436197b9a741be5b07fae6f641bd8626893d56554e4e48e1c9",
+    "label": {
+      "name": "MIBEH43N135_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N135_T126S00_V01.LBL",
+      "bytes": 5549,
+      "sha256": "fb863a5b3386bdb0b6ed7316c5c94453bbd539a02d289c1c2b58c79ec6b04019"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": 21.5,
+      "MAXIMUM_LATITUDE": 65.5,
+      "WESTERNMOST_LONGITUDE": 180.0,
+      "EASTERNMOST_LONGITUDE": 90.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43n225": {
+    "name": "43N225",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N225_T126S00_V01.IMG.gz",
+    "file": "MIBEH43N225_T126S00_V01.IMG.gz",
+    "size": 47791872,
+    "sha256": "aa306fbe83db12d43cf62f5c99b81d36d6b141421acb76bc60feed213b05ed45",
+    "label": {
+      "name": "MIBEH43N225_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N225_T126S00_V01.LBL",
+      "bytes": 5914,
+      "sha256": "9261624d2a4b514f1373b72db315143e2a5b1a86e3610d895bfd6eebd70fa858"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": 21.5,
+      "MAXIMUM_LATITUDE": 65.5,
+      "WESTERNMOST_LONGITUDE": 270.0,
+      "EASTERNMOST_LONGITUDE": 180.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43n315": {
+    "name": "43N315",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N315_T126S00_V01.IMG.gz",
+    "file": "MIBEH43N315_T126S00_V01.IMG.gz",
+    "size": 42757148,
+    "sha256": "31d4f056bee5e93ad4b7e87b2e46de51ef29cbaada04b6edcedc42a580fc8813",
+    "label": {
+      "name": "MIBEH43N315_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43N315_T126S00_V01.LBL",
+      "bytes": 5157,
+      "sha256": "405b927bd3de5b577345df9e8bb82bd9651e177bc842c271a40acd5c590f24fe"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": 21.5,
+      "MAXIMUM_LATITUDE": 65.5,
+      "WESTERNMOST_LONGITUDE": 360.0,
+      "EASTERNMOST_LONGITUDE": 270.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43s045": {
+    "name": "43S045",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S045_T126S00_V01.IMG.gz",
+    "file": "MIBEH43S045_T126S00_V01.IMG.gz",
+    "size": 37124273,
+    "sha256": "9bfed1548469f425ae0c6ba2ea54f03bf7fc56060698463269113800f068f3b7",
+    "label": {
+      "name": "MIBEH43S045_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S045_T126S00_V01.LBL",
+      "bytes": 5585,
+      "sha256": "7c2fc43e7611ea8559f3c39ca22ec1bf6bc50c6be6b181afa3ab79f5371b57e5"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -65.5,
+      "MAXIMUM_LATITUDE": -21.5,
+      "WESTERNMOST_LONGITUDE": 90.0,
+      "EASTERNMOST_LONGITUDE": 0.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43s135": {
+    "name": "43S135",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S135_T126S00_V01.IMG.gz",
+    "file": "MIBEH43S135_T126S00_V01.IMG.gz",
+    "size": 33672470,
+    "sha256": "8b3d450f72253c37626ee64595789926aef8125fe0e33d6f5fd8892eed5bc0f9",
+    "label": {
+      "name": "MIBEH43S135_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S135_T126S00_V01.LBL",
+      "bytes": 5516,
+      "sha256": "3d7c89df46b99c45e420e73cad3c38b4c92059a327bfcbffe2fd7bb58be306fd"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -65.5,
+      "MAXIMUM_LATITUDE": -21.5,
+      "WESTERNMOST_LONGITUDE": 180.0,
+      "EASTERNMOST_LONGITUDE": 90.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43s225": {
+    "name": "43S225",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S225_T126S00_V01.IMG.gz",
+    "file": "MIBEH43S225_T126S00_V01.IMG.gz",
+    "size": 25286428,
+    "sha256": "88d58bb77e13992c47655dd41033471fea40ade43186ae6324a2efb0261822be",
+    "label": {
+      "name": "MIBEH43S225_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S225_T126S00_V01.LBL",
+      "bytes": 5226,
+      "sha256": "29ceba118b33f8eaf22f8efd20d514c03bafbb3625676dba541ee8372f51cab5"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -65.5,
+      "MAXIMUM_LATITUDE": -21.5,
+      "WESTERNMOST_LONGITUDE": 270.0,
+      "EASTERNMOST_LONGITUDE": 180.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar43s315": {
+    "name": "43S315",
+    "width": 11520,
+    "height": 5632,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S315_T126S00_V01.IMG.gz",
+    "file": "MIBEH43S315_T126S00_V01.IMG.gz",
+    "size": 21951621,
+    "sha256": "531cc624fd6c5fedd22b9be1fdb49d19b45f7237ed0b2f11368b640101b9d39e",
+    "label": {
+      "name": "MIBEH43S315_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH43S315_T126S00_V01.LBL",
+      "bytes": 5323,
+      "sha256": "5efdb0fc01cd43cec563a5a553d9fbba7001a92b578223eed18238875188776d"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -65.5,
+      "MAXIMUM_LATITUDE": -21.5,
+      "WESTERNMOST_LONGITUDE": 360.0,
+      "EASTERNMOST_LONGITUDE": 270.0,
+      "CENTER_LATITUDE": 0.0
+    }
+  },
+  "radar78n180": {
+    "name": "78N180",
+    "width": 23040,
+    "height": 3136,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH78N180_T126S00_V01.IMG.gz",
+    "file": "MIBEH78N180_T126S00_V01.IMG.gz",
+    "size": 44111193,
+    "sha256": "a1a15320d2f919405c3131034bc76dd2cb2fda629e24306e4e6f9364abb82cfd",
+    "label": {
+      "name": "MIBEH78N180_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH78N180_T126S00_V01.LBL",
+      "bytes": 5716,
+      "sha256": "ff029de113a04f1f99cc2e7ce7e4c7d731eea311541d1c14f5d208c222048f1a"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": 65.5,
+      "MAXIMUM_LATITUDE": 90.0,
+      "WESTERNMOST_LONGITUDE": 360.0,
+      "EASTERNMOST_LONGITUDE": 0.0,
+      "CENTER_LATITUDE": 60.0
+    }
+  },
+  "radar78s180": {
+    "name": "78S180",
+    "width": 23040,
+    "height": 3136,
+    "doi": "10.7298/knpx-8a85",
+    "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH78S180_T126S00_V01.IMG.gz",
+    "file": "MIBEH78S180_T126S00_V01.IMG.gz",
+    "size": 45808264,
+    "sha256": "4b725fc27b2dde28e5c925486f6e94d7544ebeb870d07d939841d3da3c269e5a",
+    "label": {
+      "name": "MIBEH78S180_T126S00_V01.LBL",
+      "url": "https://data.astro.cornell.edu/RADAR/DATA/MIDR/S00/MIBEH78S180_T126S00_V01.LBL",
+      "bytes": 5389,
+      "sha256": "60d7db961ac5ecd1029006c7c85bd5f9736a22c77418c1be9804dfd1769cb788"
+    },
+    "limits": {
+      "MINIMUM_LATITUDE": -90.0,
+      "MAXIMUM_LATITUDE": -65.5,
+      "WESTERNMOST_LONGITUDE": 360.0,
+      "EASTERNMOST_LONGITUDE": 0.0,
+      "CENTER_LATITUDE": -60.0
+    }
+  }
+}

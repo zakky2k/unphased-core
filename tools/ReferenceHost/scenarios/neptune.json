@@ -1,0 +1,24 @@
+{
+  "scenario": "viewer.neptune",
+  "source": "JPL Horizons 500@399, quantities 14 and 17, UTC. Longitude west, planetographic latitude and north pole position angle.",
+  "observer": [
+    [
+      "2018-11-05T04:00:00Z",
+      301.624675,
+      -25.513312,
+      324.7008
+    ],
+    [
+      "2018-11-05T10:00:00Z",
+      76.900878,
+      -25.514008,
+      324.7024
+    ],
+    [
+      "2018-11-05T16:00:00Z",
+      212.177015,
+      -25.514697,
+      324.7039
+    ]
+  ]
+}
