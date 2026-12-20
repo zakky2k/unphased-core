@@ -171,6 +171,9 @@ async function startScene() {
   earthGlyph.addEventListener('load', () => invalidate());
   earthGlyph.src = 'earth-blue-marble.jpg';
   const surfaceMaps = new Map();
+  const pendingSurfaces = new Map();
+  const visibleSurfaces = new Set();
+  const surfaceBudget = 64 * 1024 * 1024; // Two full 4096 x 2048 RGBA maps.
   const illustrativeMaps = new Map();
   const sphereBuffers = new Map();
   const globe = createGlobeRenderer();
@@ -466,10 +469,21 @@ async function startScene() {
     markCameraMotion();
     seek(ticks[Number(value)], false);
   });
+  function suspendScene() {
+    pause();
+    for (const load of pendingSurfaces.values()) load.cancel();
+    for (const map of surfaceMaps.values()) globe?.release(map);
+    surfaceMaps.clear();
+    visibleSurfaces.clear();
+    illustrativeMaps.clear();
+    sphereBuffers.clear();
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden) suspendScene();
+    else invalidate();
   });
-  window.addEventListener('pagehide', () => pause());
+  window.addEventListener('pagehide', suspendScene);
+  window.addEventListener('pageshow', () => invalidate());
 
   function observerAxes() {
     // Same mean sidereal expression and geodetic ellipsoid as tools/mars_earth.py.
@@ -560,23 +574,62 @@ async function startScene() {
     return casters;
   }
 
+  function trimSurfaces() {
+    // Only trim after drawing. Evicting a second visible disc during paint
+    // would continually reload the same maps in a multi-body scene.
+    for (const [name, load] of pendingSurfaces) {
+      if (!visibleSurfaces.has(name)) load.cancel();
+    }
+    let bytes = 0;
+    for (const map of surfaceMaps.values()) bytes += map.data.byteLength;
+    for (const [name, map] of surfaceMaps) {
+      if (bytes <= surfaceBudget) break;
+      if (visibleSurfaces.has(name)) continue;
+      globe?.release(map);
+      surfaceMaps.delete(name);
+      bytes -= map.data.byteLength;
+    }
+  }
+
   function surfaceMap(name) {
-    if (surfaceMaps.has(name)) return surfaceMaps.get(name);
-    const data = imagery[name];
-    if (!data) return null;
-    surfaceMaps.set(name, null);
+    if (!imagery[name]) return null;
+    visibleSurfaces.add(name);
+    const cached = surfaceMaps.get(name);
+    if (cached) {
+      surfaceMaps.delete(name);
+      surfaceMaps.set(name, cached);
+      return cached;
+    }
+    if (pendingSurfaces.has(name)) return null;
     const image = new Image();
-    image.addEventListener('load', () => {
+    const type = catalogue.jpegWidths?.[name] ? 'image/jpeg' : 'image/webp';
+    const url = URL.createObjectURL(new Blob([asset(name)], {type}));
+    function release() {
+      image.onload = image.onerror = null;
+      pendingSurfaces.delete(name);
+      URL.revokeObjectURL(url);
+    }
+    pendingSurfaces.set(name, {cancel() {
+      release();
+      image.removeAttribute('src');
+    }});
+    image.onerror = release;
+    image.onload = () => {
+      release();
       const source = document.createElement('canvas');
       source.width = image.naturalWidth;
       source.height = image.naturalHeight;
-      const context = source.getContext('2d', {willReadFrequently: true});
-      context.drawImage(image, 0, 0);
-      surfaceMaps.set(name, context.getImageData(0, 0, source.width, source.height));
+      try {
+        const context = source.getContext('2d', {willReadFrequently: true});
+        context.drawImage(image, 0, 0);
+        surfaceMaps.set(name, context.getImageData(0, 0, source.width, source.height));
+      } finally {
+        source.width = source.height = 0;
+        image.removeAttribute('src');
+      }
+      trimSurfaces();
       invalidate();
-    });
-    const url = URL.createObjectURL(new Blob([asset(name)], {type:'image/webp'}));
-    image.onload = image.onerror = () => URL.revokeObjectURL(url);
+    };
     image.src = url;
     return null;
   }
@@ -1101,9 +1154,12 @@ async function startScene() {
 
   function paint(at) {
     frame = 0;
+    if (document.hidden) return;
     if (playback) advance(at);
     refreshObservation();
+    visibleSurfaces.clear();
     paintScene();
+    trimSurfaces();
     updateTime();
     updateZoomControl();
     let status = '', readout = '';
