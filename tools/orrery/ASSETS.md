@@ -15,6 +15,10 @@ The N.I.N.A. package uses 30 JPEG surfaces in `models.bin`. Mercury, Venus cloud
 
 The spacecraft viewer bundle is built from the repository source docs/archive/design-probes/orrery/spacecraft-view.mjs with esbuild 0.28.2 and Three.js 0.187.0 as an IIFE named OrrerySpacecraft. See the [Three.js MIT licence](THREE-LICENSE.txt).
 
+## Shadow events
+
+The Jupiter and Saturn examples enable Natural satellites and Cast shadows, then restore 1× disk size so the foreground moons have the same scale as their shadows. With Name labels enabled, a gold leader identifies the moon casting each visible shadow in close-up. The labels follow the current time and camera. The lunar eclipse uses the Earth view without these callouts.
+
 ## Playback
 
 The accompanying catalogue identifies each source, centre, start and sample interval. The Sun is the origin. Planet and Moon positions use Astronomy Engine through UnphasedCore. Additional bodies use JPL Horizons geometric vectors in J2000 ecliptic coordinates, with UTC sample times and velocities in AU/day. The binary table contains six little-endian float32 values per record, transposed into 24 byte planes and gzip compressed. Orbit guides show the available portion of an orbit. Interpolated positions, body orientation and shadow displays are visual approximations. Spacecraft attitude is illustrative.

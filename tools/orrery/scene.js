@@ -569,7 +569,7 @@ async function startScene() {
       const lateral = Math.sqrt(Math.max(0, dot(delta, delta) - along * along));
       const spread = along * radiiKm.get('Sun') / (sunDistance * kmPerAu);
       const scaledRadius = radius / targetRadius;
-      if (lateral < scaledRadius + spread + 1) casters.push({delta, spread, radius: scaledRadius});
+      if (lateral < scaledRadius + spread + 1) casters.push({name, delta, spread, radius: scaledRadius});
     }
     return casters;
   }
@@ -748,7 +748,32 @@ async function startScene() {
     return {east, north: cross(prime, east), prime};
   }
 
-  function drawSphere({x, y, body, point}, radius, transform, positions) {
+  // Intersect the caster-to-Sun axis with the lit hemisphere of the same
+  // unit sphere used by both renderers. Only the near face is visible.
+  function shadowSpots(marker, light, casters) {
+    const {body, radius, x, y} = marker;
+    if (radius < 40 || !['Jupiter', 'Saturn'].includes(body.name)) return [];
+    const spots = [];
+    for (const caster of casters) {
+      if (bodyByName.get(caster.name)?.parent !== body.name) continue;
+      const along = dot(caster.delta, light);
+      const offset = caster.delta.map((value, i) => value - along * light[i]);
+      const height2 = 1 - dot(offset, offset);
+      if (height2 <= 0) continue;
+      const height = Math.sqrt(height2);
+      if (along <= height || offset[2] + height * light[2] <= 0) continue;
+      spots.push({
+        text: caster.name + ' shadow', depth: marker.depth,
+        x: x + radius * (offset[0] + height * light[0]),
+        y: y - radius * (offset[1] + height * light[1]),
+        radius: radius * (caster.radius + caster.spread)
+      });
+    }
+    return spots;
+  }
+
+  function drawSphere(marker, radius, transform, positions) {
+    const {x, y, body, point} = marker;
     const material = materialFor(body);
     const map = material ? illustrativeMap(material) : surfaceMap(catalogueName(body));
     const base = cometTints.get(body.name) ?? bodyColors.get(body.name);
@@ -767,6 +792,7 @@ async function startScene() {
       [prime, east, north] = [0,1,2].map(i => [right[i], up[i], observer[i]]);
       light = [dot(right,sun), dot(up,sun), dot(observer,sun)];
     }
+    if (casters.length && overlays.has('names')) marker.spots = shadowSpots(marker, light, casters);
     if (globe && map && !shape && !material && radius >= 8 && casters.length <= 4) {
       const size = Math.min(768, Math.ceil(radius * 2 * Math.min(devicePixelRatio, 2)));
       const surface = globe(map, size, east, north, prime, light, emissive, casters);
@@ -1036,6 +1062,41 @@ async function startScene() {
     ctx.fillRect(x - 1, y - 1, 2, 2);
   }
 
+  function labelShadows(placed, width, height) {
+    const spots = projected.flatMap(marker => marker.spots ?? []);
+    for (const spot of spots) {
+      const {x, y, text, radius} = spot;
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      if (projected.some(m => m.depth < spot.depth && Math.hypot(m.x-x, m.y-y) < m.radius)) continue;
+      const size = ctx.measureText(text).width;
+      const gap = Math.max(12, radius + 6);
+      for (const dy of [-1, 1, -2, 2]) {
+        const cy = y + dy * (gap + 6);
+        if (cy < 11 || cy > height - 11) continue;
+        const left = clamp(x + (x < width/2 ? gap : -gap-size), 5, width-size-5);
+        const right = left + size;
+        if (placed.some(p => Math.abs(p.y - cy) < 17 && p.left < right+5 && p.right > left-5)) continue;
+        if (spots.some(s => Math.abs(s.y-cy) < s.radius+9 && s.x > left-s.radius && s.x < right+s.radius)) continue;
+        const end = clamp(x,left,right);
+        const distance = Math.hypot(end-x,cy-y);
+        const start = (radius + 1) / distance;
+        ctx.beginPath();
+        ctx.moveTo(x + start*(end-x), y + start*(cy-y));
+        ctx.lineTo(end, cy);
+        ctx.strokeStyle = '#0b1321';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.strokeText(text,left,cy);
+        ctx.strokeStyle = ctx.fillStyle = '#ffe199';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillText(text,left,cy);
+        placed.push({left,right,y:cy});
+        break;
+      }
+    }
+  }
+
   function paintScene() {
     const {width, height} = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -1136,8 +1197,12 @@ async function startScene() {
     const placed = [];
     ctx.font = '12px system-ui, sans-serif';
     ctx.textBaseline = 'middle';
+    labelShadows(placed, width, height);
     for (const marker of labels) {
       const {x, y, body, radius} = marker;
+      // A distant label through a foreground disk can look like a transit.
+      if (!glyphMode && projected.some(front => front.depth < marker.depth &&
+          !front.body.track && Math.hypot(front.x-x, front.y-y) + radius <= front.radius)) continue;
       const labelWidth = ctx.measureText(body.name).width;
       const left = x + radius + 10 + labelWidth > width ? x - radius - 8 - labelWidth : x + radius + 8;
       if (y < 86 || y > height - 31 || left < 4) continue;
@@ -1366,30 +1431,28 @@ async function startScene() {
     invalidate();
   }
   bind('body-style', 'change', setBodyStyle);
-  bind('body-size', 'input', value => {
+  function setBodySize(value) {
     markerScale = 2 ** (Number(value) / 4);
     if (dock) return invalidate();
     const text = markerScale.toFixed(2) + '×';
+    byId('body-size').value = value;
     byId('body-size-value').textContent = text;
     byId('body-size').setAttribute('aria-valuetext', text);
     byId('scale-legend').textContent = markerScale === 1
       ? 'Linear distances · Disks to scale · Tiny bodies marked with points'
       : 'Linear distances · Disk size ' + text + ' · Tiny bodies marked with points';
     invalidate();
-  });
+  }
+  bind('body-size', 'input', setBodySize);
   bind('shadow-example', 'change', target => {
     if (!target) return;
     setBodyStyle('sphere');
     enableLayer('planets');
-    // Hide enlarged foreground moon markers in the planet close-ups so the shadows are visible.
-    if (dock) {
-      if (target === 'Lunar') activeLayers.add('moon');
-      else activeLayers.delete('moon');
-      overlays.add('shadows');
-    } else {
-      byId('layers').querySelector('[value="moon"]').checked = target === 'Lunar';
-      byId('overlays').querySelector('[value="shadows"]').checked = true;
-    }
+    enableLayer('moon');
+    // The projected shadows use physical radii. Match their scale for close-ups.
+    if (target !== 'Lunar') setBodySize(0);
+    if (dock) overlays.add('shadows');
+    else byId('overlays').querySelector('[value="shadows"]').checked = true;
     applyLayers();
     applyOverlays();
     seek(shadowExamples.get(target));
