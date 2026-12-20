@@ -21,7 +21,7 @@ $wheels = [ordered]@{
 foreach ($file in $wheels.Keys) {
     $path = Join-Path $inputs $file
     if (!(Test-Path -LiteralPath $path) -and !$env:ATLAS_ORRERY_WHEELS) {
-        $name, $version = $file.Split('-')
+        $name, $version = $file.Split('-')[0, 1]
         & python -m pip download --only-binary=:all: --platform win_amd64 --no-deps --dest $inputs "$name==$version"
         if ($LASTEXITCODE) { throw "Cannot restore $file" }
     }
