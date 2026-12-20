@@ -100,12 +100,13 @@ sealed class NativeSurface(bool software) : ISurface {
         var b = draw.Get(main);
         using var filtered = Filter(b);
         b = filtered ?? b;
+        var start = Stopwatch.GetTimestamp();
         bitmap.Lock();
         try {
             using var pixmap = b.PeekPixels(); if (!pixmap.ReadPixels(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul), bitmap.BackBuffer, bitmap.BackBufferStride, 0, 0)) throw new InvalidDataException();
             bitmap.AddDirtyRect(new Int32Rect(0, 0, w, h));
         }
-        finally { bitmap.Unlock(); }
+        finally { bitmap.Unlock(); Timings.Copy(start); }
     }
     public Task<string> Frames() => Task.FromResult((string)js.Evaluate("JSON.stringify(" + ISurface.Take + ")"));
     public void Send(string json) => js.Invoke("send", json);
@@ -131,6 +132,7 @@ sealed class NativeSurface(bool software) : ISurface {
         if (closed) return;
         closed = true;
         CompositionTarget.Rendering -= Render;
+        Timings.Report();
         gpu?.Dispose();
         js.Dispose(); draw.Dispose();
     }

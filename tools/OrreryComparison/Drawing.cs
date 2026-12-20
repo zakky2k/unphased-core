@@ -85,7 +85,11 @@ sealed class Drawing : IDisposable {
             default: throw new InvalidDataException(a.ToString());
         }
     }
+#if D2 && !PLUGIN_DOCK
+    public Gpu? Projector;
+#endif
     public void Paint(int id, int w, int h, string json) {
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
         var bmp = Ensure(id, w, h);
         if (!canvases.TryGetValue(id, out var c)) canvases[id] = c = new(bmp);
         using var commands = JsonDocument.Parse(json);
@@ -126,6 +130,10 @@ sealed class Drawing : IDisposable {
                         int source = a[2].GetInt32();
                         if (!snapshots.TryGetValue(source, out var picture))
                             snapshots[source] = picture = SKImage.FromBitmap(img);
+#if D2 && !PLUGIN_DOCK
+                        if (filter.StartsWith("brightness(") && img.Width == 1024 && img.Height == 1024 &&
+                            Projector?.Ring(c, picture, img, dst, paint, w, h) == true) break;
+#endif
                         c.DrawImage(picture, src, dst, new SKSamplingOptions(SKFilterMode.Linear), paint);
                     }
                     break;
@@ -154,6 +162,7 @@ sealed class Drawing : IDisposable {
                 default: Shape(path, a); break;
             }
         }
+        Timings.Paint(start);
     }
     public void Dispose() {
         foreach (var id in images.Keys.ToArray()) Drop(id);

@@ -15,7 +15,8 @@
     <PackageReference Include="Microsoft.ClearScript.V8" Version="7.5.1.1" />
     <PackageReference Include="Microsoft.ClearScript.V8.Native.win-x64" Version="7.5.1.1" />
     <PackageReference Include="SkiaSharp" Version="3.119.1" />
-    <PackageReference Include="OpenTK.Windowing.Desktop" Version="4.9.4" />
-    <PackageReference Include="OpenTK.Graphics" Version="4.9.4" />
+    <PackageReference Condition="'$(D2)'!='true'" Include="OpenTK.Windowing.Desktop" Version="4.9.4" />
+    <PackageReference Condition="'$(D2)'!='true'" Include="OpenTK.Graphics" Version="4.9.4" />
   </ItemGroup>
+  <Import Project="../OrreryD2/D2.targets"/>
 </Project>
