@@ -345,6 +345,10 @@ try {
         var result = OrreryScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
     }
+    if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("archive.nac-grid")) {
+        var result = NacScenario.Run(document.RootElement, json, runtime);
+        return Write(result.Code, result.Report);
+    }
     if (scenario.ValueKind == JsonValueKind.String && scenario.ValueEquals("archive.catalogue-policy")) {
         var result = CatalogueScenario.Run(document.RootElement, json, runtime);
         return Write(result.Code, result.Report);
