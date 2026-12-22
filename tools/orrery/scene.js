@@ -603,7 +603,7 @@ async function startScene() {
     }
     if (pendingSurfaces.has(name)) return null;
     const image = new Image();
-    const type = catalogue.jpegWidths?.[name] ? 'image/jpeg' : 'image/webp';
+    const type = 'image/jpeg';
     const url = URL.createObjectURL(new Blob([asset(name)], {type}));
     function release() {
       image.onload = image.onerror = null;
@@ -617,6 +617,8 @@ async function startScene() {
     image.onerror = release;
     image.onload = () => {
       release();
+      if (image.naturalWidth !== catalogue.jpegWidths[name] || image.naturalHeight * 2 !== image.naturalWidth)
+        throw Error('Incorrect surface dimensions for ' + name);
       const source = document.createElement('canvas');
       source.width = image.naturalWidth;
       source.height = image.naturalHeight;
@@ -639,7 +641,6 @@ async function startScene() {
     if (imagery[catalogueName(body)] || body.track) return null;
     if (body.layer === 'comet') return 'comet';
     if (body.layer === 'belt') return 'rock';
-    if (body.name === 'Titan') return 'haze';
     return 'ice';
   }
 
@@ -652,7 +653,7 @@ async function startScene() {
     tile.height = height;
     const context = tile.getContext('2d', {willReadFrequently: true});
     const image = context.createImageData(width, height);
-    let seed = 42 + ['rock', 'ice', 'comet', 'haze'].indexOf(material) * 317;
+    let seed = 42 + ['rock', 'ice', 'comet'].indexOf(material) * 317;
     function random() {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
@@ -677,18 +678,14 @@ async function startScene() {
           const bottom = values[(row + 1) * columns + col] * (1 - fx) + values[(row + 1) * columns + next] * fx;
           value += ((top * (1 - fy) + bottom * fy) - .5) * [100, 66, 45][level];
         }
-        if (material === 'haze') {
-          value = 153 + (value - 158) * .19 + Math.sin(y / height * Math.PI) * 17;
-        } else {
-          value += (random() - .5) * (material === 'comet' ? 28 : 17);
-        }
+        value += (random() - .5) * (material === 'comet' ? 28 : 17);
         const pixel = (y * width + x) * 4;
         image.data[pixel] = image.data[pixel + 1] = image.data[pixel + 2] = value;
         image.data[pixel + 3] = 255;
       }
     }
     context.putImageData(image, 0, 0);
-    for (let i = 0; material !== 'haze' && i < 68; i++) {
+    for (let i = 0; i < 68; i++) {
       const x = random() * width;
       const y = 15 + random() * (height - 30);
       const radius = 2 + random() ** 2 * (material === 'comet' ? 25 : 17);

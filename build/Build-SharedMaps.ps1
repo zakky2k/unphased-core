@@ -5,12 +5,11 @@ Set-StrictMode -Version Latest
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $root = Split-Path $PSScriptRoot
 $source = Join-Path $root 'tools/orrery'
-# Reuse the server catalogue and ordering, but package only plugin JPEGs and GLBs.
+# Rebuild the common Atlas and Orrery pack in catalogue order.
 $catalogue = [System.Text.Json.Nodes.JsonNode]::Parse([IO.File]::ReadAllText("$source/catalogue.json"))
 $assets = $catalogue['assets']
-$originalLength = (Get-Item "$source/models.bin").Length
 $shared = [ordered]@{
-    Mercury=4096; Venus=4096; Jupiter=4096; Saturn=4096; Moon=4096; Mars=4096
+    Titan=512; Mercury=4096; Venus=4096; Jupiter=4096; Saturn=4096; Moon=4096; Mars=4096
     Earth=2048; Sun=2048; Uranus=2048; Neptune=2048
     Io=1024; Europa=1024; Ganymede=1024; Callisto=1024; Enceladus=1024
     Ariel=1024; Charon=1024; Deimos=1024; Dione=1024; Iapetus=1024; Mimas=1024
@@ -19,20 +18,12 @@ $shared = [ordered]@{
 }
 $output = [IO.MemoryStream]::new()
 try {
-    $offset = 0
     foreach ($name in @($assets.AsObject().GetEnumerator() | ForEach-Object Key)) {
-        $range = $assets[$name]
-        $start = [int]$range[0].ToString()
-        $length = [int]$range[1].ToString()
-        if ($start -ne $offset -or $length -le 0 -or $start + $length -gt $originalLength) {
-            throw "Invalid Orrery asset range for $name"
-        }
-        $offset += $length
         $pos = [int]$output.Position
         $id = $name.ToLowerInvariant()
         $path = if ($name -in 'Uranus','Neptune') {
             "$root/tools/2k_$id.jpg"
-        } elseif ($name -in 'Io','Europa','Ganymede','Callisto','Enceladus') {
+        } elseif ($name -in 'Titan','Io','Europa','Ganymede','Callisto','Enceladus') {
             "$root/assets/atlas/$id.jpg"
         } elseif ($shared.Contains($name)) {
             "$root/assets/plugin-orrery/$id.jpg"
@@ -51,7 +42,6 @@ try {
         $output.Write($bytes, 0, $bytes.Length)
         $assets[$name] = [System.Text.Json.Nodes.JsonNode]::Parse("[$pos,$($output.Position - $pos)]")
     }
-    if ($offset -ne $originalLength) { throw 'Unindexed Orrery data' }
     foreach ($name in $shared.Keys) {
         if (!$assets.ContainsKey($name)) { throw "Missing shared map for $name" }
     }
