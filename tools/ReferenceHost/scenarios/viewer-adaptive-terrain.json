@@ -1,0 +1,19 @@
+{
+  "scenario": "viewer.terrain-shadow",
+  "adaptive": true,
+  "cases": [
+    {"id":"pitch-below","operation":"pitch","value":499,"scale":1000,"expected":true},
+    {"id":"pitch-at","operation":"pitch","value":500,"scale":1000,"expected":true},
+    {"id":"pitch-above","operation":"pitch","value":501,"scale":1000,"expected":false},
+    {"id":"edge-45","operation":"edge","value":45,"scale":0,"expected":false},
+    {"id":"edge-46","operation":"edge","value":46,"scale":0,"expected":false},
+    {"id":"edge-47","operation":"edge","value":47,"scale":0,"expected":false},
+    {"id":"edge-48","operation":"edge","value":48,"scale":0,"expected":true},
+    {"id":"edge-49","operation":"edge","value":49,"scale":0,"expected":true},
+    {"id":"edge-50","operation":"edge","value":50,"scale":0,"expected":true},
+    {"id":"percent-at","operation":"repair","value":100,"scale":10000,"expected":true},
+    {"id":"percent-over","operation":"repair","value":101,"scale":10000,"expected":false},
+    {"id":"cap-at","operation":"repair","value":4096,"scale":1000000,"expected":true},
+    {"id":"cap-over","operation":"repair","value":4097,"scale":1000000,"expected":false}
+  ]
+}
