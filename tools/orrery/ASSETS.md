@@ -13,7 +13,7 @@ All Atlas editions and the N.I.N.A. plugin use the same 31 JPEG surfaces in `mod
 - **Voyager 1 and 2** share the [NASA VTAD Voyager model](https://science.nasa.gov/resource/voyager-3d-model/). **Pioneer 10 and 11** share the [NASA/JPL Eyes on the Solar System Pioneer 10 model](https://science.nasa.gov/3d-resources/pioneer/). **New Horizons** uses the [NASA VTAD model](https://science.nasa.gov/resource/new-horizons-3d-model/). The Orrery retains the meshes and re-encodes their textures at up to 512 pixels. It renders a locator when WebGL is unavailable.
 - The **2D glyphs** use the repository's Planner sprite sheet and the local [Apollo 17 Earth photograph](https://commons.wikimedia.org/wiki/File:Photo_by_Apollo_17_Earth_(ARC-1972-AS17-148-22727).jpg).
 
-The spacecraft viewer bundle is built from the repository source docs/archive/design-probes/orrery/spacecraft-view.mjs with esbuild 0.28.2 and Three.js 0.187.0 as an IIFE named OrrerySpacecraft. See the [Three.js MIT licence](THREE-LICENSE.txt).
+The spacecraft viewer bundle is built with esbuild 0.28.2 and Three.js 0.187.0 as an IIFE named OrrerySpacecraft. See the [Three.js MIT licence](THREE-LICENSE.txt).
 
 ## Shadow events
 
