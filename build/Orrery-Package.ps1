@@ -7,7 +7,7 @@ $OrreryRendererFiles = @(
     'NOTICES.txt'
 )
 $OrreryPackageFiles = @(
-    'orrery/ASSETS.md', 'orrery/catalogue.json', 'orrery/earth-blue-marble.jpg',
+    'orrery/ASSETS.md', 'orrery/THREE-LICENSE.txt', 'orrery/catalogue.json', 'orrery/earth-blue-marble.jpg',
     'orrery/glyphs.png', 'orrery/models.bin', 'orrery/saturn-ring-profile.js',
     'orrery/scene.js', 'orrery/states.bin'
 ) + @($OrreryRendererFiles | ForEach-Object { "renderer/$_" })
