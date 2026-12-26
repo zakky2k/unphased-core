@@ -3,7 +3,7 @@
 # Linux x86-64 diagnostic bridge. Use the same wheel for headers and library.
 set -eu
 src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-dir="$src/../../artifacts/d2"
+dir="$src/../../../../../artifacts/UPN-245/d2"
 lib="$dir/deps/wgpu/resources"
 export ZIG_GLOBAL_CACHE_DIR="$dir/cache"
 export ZIG_LOCAL_CACHE_DIR="$dir/local"

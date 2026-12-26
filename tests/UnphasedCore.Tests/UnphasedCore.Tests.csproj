@@ -6,8 +6,9 @@
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <!-- Unphased Core consumption: single-identity mechanism (UPN-304.9). -->
+  <Import Project="../../build/UnphasedCore.props" />
   <ItemGroup>
-    <ProjectReference Include="../../src/UnphasedCore/UnphasedCore.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
     <PackageReference Include="NUnit" Version="4.4.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.2.0" />

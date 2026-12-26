@@ -28,8 +28,8 @@ foreach ($file in $wheels.Keys) {
     if ((Get-FileHash -LiteralPath $path).Hash -ne $wheels[$file]) { throw "Unexpected native input $file" }
     [IO.Compression.ZipFile]::ExtractToDirectory($path, "$work/deps", $true)
 }
-& "$root/tools/OrreryD2/Build-Bridge.ps1" -WorkDirectory $work
-$project = "$root/tools/OrreryNative/OrreryNative.csproj"
+& "$root/src/UnphasedCore/Orrery/Renderer/Native/Build-Bridge.ps1" -WorkDirectory $work
+$project = "$root/src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj"
 $renderer = Join-Path $work 'renderer'
 & dotnet publish $project -c Release --no-self-contained -p:D2=true "-p:BridgeRoot=$work/" -o $renderer -v:q
 if ($LASTEXITCODE) { throw 'Failed to build the private Orrery renderer.' }
@@ -56,14 +56,15 @@ Unphased Nights native renderer — component notices
 atlas_d2.dll — Unphased native bridge (MPL-2.0)
 -----------------------------------------------
 atlas_d2.dll is Unphased Nights code, not third-party: it is built from
-tools/OrreryD2/bridge.c under the project's MPL-2.0 licence (LICENSE.txt)
-with the Zig 0.14.1 compiler (a build tool; not redistributed). It links
+src/UnphasedCore/Orrery/Renderer/Native/bridge.c under the project's MPL-2.0
+licence (LICENSE.txt) with the Zig 0.14.1 compiler (a build tool; not
+redistributed). It links
 the wgpu-native runtime redistributed as wgpu_native-release.dll below.
 
 renderer/Unphased.Orrery.dll — Unphased native renderer (MPL-2.0)
 -----------------------------------------------------------------
-Unphased Nights code (tools/OrreryNative and the shared renderer sources),
-released under the project's MPL-2.0 licence.
+Unphased Nights code (the renderer, scene and bridge sources under
+src/UnphasedCore/Orrery), released under the project's MPL-2.0 licence.
 
 Redistributed third-party components (full licence texts follow, resolved
 from the same package root and versions as the restored renderer):

@@ -487,7 +487,8 @@ async function startScene() {
   window.addEventListener('pageshow', () => invalidate());
 
   function observerAxes() {
-    // Mean sidereal expression and geodetic ellipsoid; the scene uses the mean J2000 ecliptic frame.
+    // Same mean sidereal expression and geodetic ellipsoid as tools/mars_earth.py.
+    // The scene uses the mean J2000 ecliptic frame.
     const radians = Math.PI / 180;
     const days = (instant - epoch) / day;
     const t = days / 36525;

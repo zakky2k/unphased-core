@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $root = Split-Path $PSScriptRoot
-$source = Join-Path $root 'tools/orrery'
+$source = Join-Path $root 'src/UnphasedCore/Orrery/Scene'
 # Rebuild the common Atlas and Orrery pack in catalogue order.
 $catalogue = [System.Text.Json.Nodes.JsonNode]::Parse([IO.File]::ReadAllText("$source/catalogue.json"))
 $assets = $catalogue['assets']
@@ -15,6 +15,19 @@ $shared = [ordered]@{
     Ariel=1024; Charon=1024; Deimos=1024; Dione=1024; Iapetus=1024; Mimas=1024
     Miranda=1024; Oberon=1024; Phobos=1024; Pluto=1024; Rhea=1024; Tethys=1024
     Titania=1024; Triton=1024; Umbriel=1024
+}
+# Drift prevention (UPN-304.12, owner review section 4): the table above duplicates the
+# authoritative catalogue's jpegWidths (its keys also select each asset's source path).
+# Generation is refused if the two disagree, so the committed pack can never drift from
+# the authoritative catalogue. Full consolidation onto a single source is deferred until
+# the asset source selection is restructured (tracked obligation, UPN-304.12).
+$catalogueWidths = $catalogue['jpegWidths']
+if ($null -eq $catalogueWidths) { throw 'Authoritative catalogue declares no jpegWidths.' }
+foreach ($bodyName in $shared.Keys) {
+    $catalogueValue = $catalogueWidths[$bodyName]
+    if ($null -eq $catalogueValue -or [int]$catalogueValue -ne $shared[$bodyName]) {
+        throw "jpegWidths drift: authoritative catalogue and shared-map table disagree for $bodyName (catalogue: $($catalogueValue ?? 'missing'), table: $($shared[$bodyName])). Update both through the coordinated catalogue operation."
+    }
 }
 $output = [IO.MemoryStream]::new()
 try {

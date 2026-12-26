@@ -110,7 +110,7 @@ static WGPURenderPipeline pipeline(Context *c,int kind,const char *code) {
 API Context *openD2(int backend,int lowPower,const char *globe,const char *ship,char *name) {
     Context *c=calloc(1,sizeof(Context));
     if(!c) return NULL;
-    // Isolated comparison experiment. Preserve the unmodified all-backend control.
+    // UPN-245 isolated experiment. Preserve the unmodified all-backend control.
     WGPUInstanceExtras extras={0};
     extras.chain.sType=(WGPUSType)WGPUSType_InstanceExtras;
     extras.backends=backend==12?WGPUInstanceBackend_DX12:WGPUInstanceBackend_Vulkan;

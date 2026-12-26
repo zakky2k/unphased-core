@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Unphased.Orrery</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- The production renderer is the native D2 path only; the OpenTK D1 comparison
+         path lives in the private tools/OrreryComparison harness (UPN-304.5 D4). -->
+    <DefineConstants>NATIVE_ONLY;PLUGIN_DOCK;D2</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Entry.cs;ISurface.cs;NativeSurface.cs;Drawing.cs;Spacecraft.cs;Timings.cs;WebGpu.cs" />
+    <None Include="../Scene/adapter.js" Link="adapter.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Scene/globe.wgsl;../Scene/ship.wgsl" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.ClearScript.V8" Version="7.5.1.1" />
+    <PackageReference Include="Microsoft.ClearScript.V8.Native.win-x64" Version="7.5.1.1" />
+    <PackageReference Include="SkiaSharp" Version="3.119.1" />
+  </ItemGroup>
+  <!-- Native D2 bridge and wgpu runtime, built/extracted by build/Build-NativeOrrery.ps1.
+       BridgeRoot points at that build's work directory; omitted when building without it. -->
+  <ItemGroup Condition="'$(BridgeRoot)' != ''">
+    <None Include="$(BridgeRoot)atlas_d2.dll" Link="atlas_d2.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(BridgeRoot)deps/wgpu/resources/wgpu_native-release.dll" Link="wgpu_native-release.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
