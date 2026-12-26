@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UnphasedCore/UnphasedCore.csproj" />
+    <Project Path="src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UnphasedCore.Tests/UnphasedCore.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ReferenceHost/ReferenceHost.csproj" />
+    <Project Path="tools/OrreryPack/OrreryPack.csproj" />
+  </Folder>
+</Solution>

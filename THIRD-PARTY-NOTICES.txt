@@ -1,0 +1,265 @@
+Third-party notices for Unphased Nights
+=======================================
+
+This plugin ships other people's code alongside its own. The plugin's own source is MPL-2.0
+(see LICENSE.txt); the parts below keep their own licences.
+The matching plugin source snapshot is attached to each version at
+https://github.com/zakky2k/unphased-nights-plugin-release/releases.
+
+Astronomy Engine — bundled as astronomy.dll
+-------------------------------------------
+Author: Don Cross (CosineKitty), copyright (c) 2019-2022.
+Source: https://github.com/cosinekitty/astronomy
+NuGet package: CosineKitty.AstronomyEngine 2.1.19, declared licence MIT
+(https://licenses.nuget.org/MIT), as recorded in the package's own .nuspec.
+
+All sun, moon and twilight ephemerides in the chart come from this library, evaluated at the
+observatory location in the active N.I.N.A. profile. Nothing in the plugin modifies it.
+
+MIT licence text:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+  and associated documentation files (the "Software"), to deal in the Software without
+  restriction, including without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or
+  substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+  BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+UnphasedCore — bundled as UnphasedCore.dll
+------------------------------------------
+This plugin's own ephemeris-orchestration library, written for this project and released under
+the same MPL-2.0 as the plugin. It has no third-party code in it beyond the reference to the
+Astronomy Engine above.
+
+N.I.N.A. assemblies
+-------------------
+NINA.Plugin and the other N.I.N.A. assemblies are referenced, never redistributed: they are not
+in the plugin folder, the release archive, or the plugin's dependency list. N.I.N.A. itself is
+MPL-2.0.
+
+Native renderer (Orrery) components — bundled in renderer/
+-----------------------------------------------------------
+The native Orrery renderer and its bridge ship with the plugin. Their own source — atlas_d2.dll
+built from src/UnphasedCore/Orrery/Renderer/Native/bridge.c, and Unphased.Orrery.dll built from the
+self-contained renderer project at src/UnphasedCore/Orrery/Renderer together with the shared scene
+sources at src/UnphasedCore/Orrery/Scene — is Unphased Nights code under the project's MPL-2.0
+licence. The
+redistributed third-party components are:
+
+- wgpu_native-release.dll — wgpu-native 29.0.1.1 (commit
+  6aed50955d934ac36049ba8d002034841633ae02), MIT licence, redistributed via the wgpu-py 0.33.0
+  wheel (MIT). Full text in the package's renderer/NOTICES.txt (generated at build time) and in
+  build/vendor/wgpu-native-LICENSE.txt in the source repository.
+- ClearScript 7.5.1.1 (ClearScript.Core.dll, ClearScript.V8.dll, ClearScript.V8.ICUData.dll,
+  ClearScriptV8.win-x64.dll) — MIT licence.
+- V8 — bundled inside ClearScriptV8.win-x64.dll; BSD-3-class licences (LICENSE, LICENSE.v8,
+  LICENSE.strongtalk, LICENSE.fdlibm), shipped in renderer/NOTICES.txt.
+- SkiaSharp 3.119.1 (SkiaSharp.dll, libSkiaSharp.dll) — MIT licence, including its native asset
+  third-party notices.
+- Newtonsoft.Json.dll — Newtonsoft.Json 13.0.3, MIT licence. A transitive dependency of
+  ClearScript.V8 required for engine initialisation. Unphased Nights does not use ClearScript's
+  optional Newtonsoft-backed JSON enhancements. Removal of the assembly causes a verified
+  renderer initialisation failure; the pinned attributed copy is therefore retained.
+
+The complete licence texts ship with the package in renderer/NOTICES.txt, generated at build time
+from the exact restored package versions.
+
+Atlas body menu thumbnails
+--------------------------
+The plugin embeds 96 × 48 JPEG thumbnails cropped and resized for navigation.
+
+The Moon, Mars, Mercury, Venus, Jupiter, Saturn, Uranus and Neptune thumbnails
+use textures by Solar System Scope under Creative Commons Attribution 4.0.
+https://www.solarsystemscope.com/textures/
+https://creativecommons.org/licenses/by/4.0/
+
+Io, Europa, Ganymede and Callisto use NASA/JPL and USGS imagery.
+https://maps.jpl.nasa.gov/tmaps/jupiter.html
+
+Enceladus uses the Cassini ISS global mosaic credited to NASA/JPL,
+the Space Science Institute and USGS.
+https://astrogeology.usgs.gov/search/map/enceladus_cassini_global_mosaic_110m
+
+The Atlas defaults tool generated the illustrative haze for Titan.
+
+Lunar Atlas imagery and test fixtures
+------------------------------------------------
+Credit: NASA's Scientific Visualization Studio, CGI Moon Kit (Ernie Wright and Noah Petro).
+Source: https://svs.gsfc.nasa.gov/4720/
+Original files: lroc_color_poles_8k.tif, 8,192 × 4,096 color map, at
+https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_8k.tif
+and ldem_4_uint.tif, 1,440 × 720 elevation map, at
+https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_4_uint.tif
+Media usage: https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+The repository's 4K photo test fixture is a derivative of the 8K lroc_color_poles_8k.tif (source SHA-256
+4AF8B0CD4D50C30851359D98E7E72040240DD8D03256B58B345B5B76E9EDB4EF): a LRO LROC WAC color
+mosaic based on Arizona State University's Hapke-normalized data, resampled to 4,096 × 2,048
+with a Lanczos filter and re-encoded as a baseline JPEG at quality 85 with 4:4:4 chroma
+(assets/lroc_color_4k.jpg in the source repository, SHA-256
+451E86BBE5725F12125F087518ACD0A024B6F69F4619500C36822E2C3B88693F, regenerable with
+tools/prepare-lunar-photo.py, which also writes the unresampled 8K derivative
+assets/lroc_color_8k.jpg, SHA-256 2DEC6A93B89F55FD3C6CB457BAB80CC8A4D1012B1015359B0D00C3DB99FA2C05).
+The companion elevation fixture is derived from
+NASA's 1440 × 720 ldem_4_uint.tif, based on LRO LOLA data. The TIFF was bilinearly resampled
+to 1024 × 512 at pixel centers and stored as zlib-compressed little-endian 16-bit samples
+in the original half-metre units and datum. Both maps are equirectangular, north at the top,
+with 0° longitude at the center and east longitude increasing to the right.
+NASA imagery is used for an informational visualization without implying endorsement.
+
+Lunar Atlas prepared cache sources
+----------------------------------
+Unphased Atlas Cache Builder prepares display-ready derivatives from NASA's CGI Moon Kit
+(SVS 4720, https://svs.gsfc.nasa.gov/4720/). A prepared cache can accompany the NINA plugin
+or be deployed locally through Cache Builder. The source TIFFs are used for conversion.
+  lroc_color_poles_8k.tif — 8,192 × 4,096 color map, 50,641,970 bytes,
+  SHA-256 4AF8B0CD4D50C30851359D98E7E72040240DD8D03256B58B345B5B76E9EDB4EF, at
+  https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_8k.tif
+  (re-encoded as an optimized JPEG cache; this is the map earlier releases carried inside the plugin)
+  lroc_color_poles_16k.tif — 16,384 × 8,192 color map, 187,004,094 bytes,
+  SHA-256 DBFF4356479764D89F9FD7722140043EDDBC2CAFBAD4DEC5950858E2DF77AC54, at
+  https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_16k.tif
+  (re-encoded as an optimized JPEG cache used for the Photo view zoom detail)
+  ldem_16_uint.tif — 5,760 × 2,880 elevation map, 33,201,026 bytes,
+  SHA-256 45A2B32D56E81ED30DB07FEAD8ABC842B249B6511219D9CA2C53F81BC2DC5D62, at
+  https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_16_uint.tif
+  (converted to a zlib-compressed little-endian grid in the original half-metre units and
+  datum, softly pre-filtered to several kilometres of detail, used for slope shading and
+  for the ray-marched shadow relief in both Photo and Atlas views)
+  lroc_color_poles.tif — 2019 full-size color map, 27,360 × 13,680, 518,090,428 bytes,
+  SHA-256 15A6B44B26DC963123EA6E14C4E1E193DAA00162D8B40AC36BF3CC0E0740D287, at
+  https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles.tif
+  lroc_color_16bit_srgb.tif — 2025 full-size 16-bit sRGB color map,
+  27,360 × 13,680, 2,618,490,100 bytes,
+  SHA-256 4BE1ED002F72C2A96AB245AF64CF8A84C560D5498A2A7E7E3B568D38E2833752, at
+  https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_16bit_srgb.tif
+  ldem_64_uint.tif — global 64 samples per degree elevation map,
+  23,040 × 11,520, 530,934,146 bytes,
+  SHA-256 0F40BCE8B42864DEDDB6943A38474879E691D5B20647AA5E54C2612B23106499, at
+  https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_64_uint.tif
+The two full-size photos are converted to display-ready JPEG tiles. The 2025 source's
+16-bit channels are converted to 8-bit sRGB for display. The 64 ppd terrain cache keeps
+native 16-bit samples in compressed tiles and includes a reduced grid for the overview.
+Credit and media usage as above: NASA's Scientific Visualization Studio, CGI Moon Kit
+(Ernie Wright and Noah Petro); elevation from LRO LOLA data, color from LRO LROC WAC.
+
+Lunar Atlas vector map — bundled in UnphasedNina.dll and the standalone Archive
+------------------------------------------------------------------------------
+Feature names and coordinates: International Astronomical Union Working Group for Planetary
+System Nomenclature and USGS Astrogeology Science Center, Gazetteer of Planetary Nomenclature,
+Moon center-point GIS download, accessed November 29, 2026. Public domain.
+The Gazetteer is maintained by USGS for the IAU working group, with NASA support.
+https://planetarynames.wr.usgs.gov/Page/MOON/target
+https://planetarynames.wr.usgs.gov/GIS_Downloads
+https://asc-planetarynames-data.s3.us-west-2.amazonaws.com/MOON_nomenclature_center_pts.kmz
+https://planetarynames.wr.usgs.gov/Page/FAQ
+
+Mare outlines: Lunar Reconnaissance Orbiter Camera team, LROC_GLOBAL_MARE_180,
+NASA Planetary Data System. Credit: NASA/LROC and Nelson et al. (2014).
+https://data.lroc.im-ldi.com/lroc/view_rdr/SHAPEFILE_LROC_GLOBAL_MARE
+Nelson, D. M., Koeber, S. D., Daud, K., Robinson, M. S., Watters, T. R., Banks, M. E.,
+and Williams, N. R. (2014). Mapping lunar maria extents and lobate scarps using LROC
+image products. 45th Lunar and Planetary Science Conference, abstract 2861.
+https://www.hou.usra.edu/meetings/lpsc2014/pdf/2861.pdf
+
+Unphased bundles 8,965 IAU-adopted natural features and 66 curated spacecraft sites. The named natural features include
+small and lettered craters. Crater rings use catalogued centers and diameters. Mare polygons
+are generalized outlines.
+
+Robbins lunar crater overlay — optional prepared cache
+------------------------------------------------
+Stuart J. Robbins (Southwest Research Institute), Moon Crater Database v1, 2018-08-15.
+Publisher: USGS Astrogeology Science Center, NASA Planetary Data System Cartography and
+Imaging Sciences Node Annex. Source measurements use LRO LROC WAC, LRO LOLA and
+SELENE/Kaguya Terrain Camera data.
+https://astrogeology.usgs.gov/search/map/moon_crater_database_v1_robbins
+
+Robbins, S. J. (2019). A New Global Database of Lunar Impact Craters >1–2 km: 1. Crater
+Locations and Sizes, Comparisons With Published Databases, and Global Analysis.
+Journal of Geophysical Research: Planets, 124, 871–892. https://doi.org/10.1029/2018JE005592
+
+USGS archive: 96,227,201 bytes, SHA-256
+694137E141138892555D0F976446875331D3317EA506DDF055D91B917CA307AB.
+https://astrogeology.usgs.gov/ckan/dataset/f89f5478-b69a-486c-b9b5-30d7b0c5ad2b/resource/c4f25cc2-4f8a-4207-a845-5e176da3ac5a/download/lunar_crater_database_robbins_2018
+Cache Builder can prepare a local cache of 1,296,796 catalog IDs, circle-fit centers, and
+diameters. The plugin reads the prepared overlay if present. Compact - MedDetail does not
+include the Robbins data.
+
+SELENE (Kaguya) Terrain Camera imagery
+--------------------------------------
+We thank the SELENE (Kaguya) Terrain Camera team and the SELENE Data Archive for supplying
+the data. JAXA developed and operated the Japanese SELENE mission.
+https://darts.isas.jaxa.jp/missions/pds/pds_kaguya_en.html
+https://www.isas.jaxa.jp/en/researchers/data-policy/
+
+LROC NAC Regional Controlled Mosaics
+------------------------------------
+Credit: NASA Lunar Reconnaissance Orbiter and the LROC science team. Footprints and mosaics
+are published by LROC and NASA's Planetary Data System. Cite Collins et al. (2026),
+Photogrammetric Processing of Regional ShadowCam and LROC NAC Controlled Mosaics, Evaluation
+of Positional Accuracies, and Scientific Applications. Remote Sensing 18(3), 525.
+https://doi.org/10.3390/rs18030525
+https://data.lroc.im-ldi.com/lroc/view_rdr/SHAPEFILE_CONTROLLED_MOSAICS
+
+Build tooling in this repository (not shipped to users)
+------------------------------------------------------
+build/vendor/ holds manifest.schema.json, CreateManifest.ps1 and LICENSE copied
+unmodified from https://github.com/isbeorn/nina.plugin.manifests (MPL-2.0, N.I.N.A. project).
+The revision is pinned in build/vendor/PROVENANCE.md. They are build inputs and are not part of
+the plugin archive.
+
+Saturn Atlas ring model and observation masks
+---------------------------------------------
+The ring model uses NASA Planetary Data System Cassini VIMS Gamma Crucis
+occultations, CO-SR-VIMS-4/5-OCC-V2.1, 2017 day 102 with day 251 for comparison.
+https://pds.nasa.gov/ds-view/pds/viewProfile.jsp?dsid=CO-SR-VIMS-4%2F5-OCC-V2.1
+
+The colour and scattering coefficients derive from Voyager and Cassini ring
+profiles by Björn Jónsson. Atlas normalises the brightness and colour ratios
+and estimates a visible-light response separately from VIMS optical depth.
+https://bjj.mmedia.is/data/s_rings/
+https://bjj.mmedia.is/acknow.html
+
+Outlier masks derive from the 29 August 2025 Saturn maps by A. Simon and
+the OPAL team, NASA/ESA HST WFC3/UVIS, STScI/AURA and MAST, DOI 10.17909/T9G593.
+The masks flag suspect pixels in each rotation and filter combination. Cache
+Builder converts user-downloaded maps to 8-bit display composites. Atlas
+reprojects them with optional interpolation across the equatorial strip.
+https://archive.stsci.edu/hlsp/opal
+https://creativecommons.org/licenses/by/4.0/
+
+Optional bundled Mars cache
+---------------------------
+Mars Viking Colorized Global Mosaic 232m: NASA Ames and the USGS Astrogeology
+Science Center, derived from Viking Orbiter imagery.
+https://astrogeology.usgs.gov/search/map/mars_viking_colorized_global_mosaic_232m
+
+Overlay data sources are listed in the cache's atlas-overlays.json, including NASA
+GISS Mars24, the IAU/USGS Gazetteer, and the published mission rover location maps.
+
+Solar System Scope - Uranus and Neptune visual basemaps
+Copyright Solar System Scope. Licensed under Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Unmodified JPEG textures from https://www.solarsystemscope.com/textures/
+https://www.solarsystemscope.com/textures/download/2k_uranus.jpg
+https://www.solarsystemscope.com/textures/download/2k_neptune.jpg
+The viewers project and shade these illustrations at runtime.
+
+Bundled Atlas maps derived from the Orrery
+Mercury, Venus clouds, Jupiter and Saturn © Solar System Scope, CC BY 4.0
+https://www.solarsystemscope.com/textures/
+https://creativecommons.org/licenses/by/4.0/
+Io, Europa, Ganymede and Callisto mosaics from NASA/JPL/USGS
+https://maps.jpl.nasa.gov/tmaps/jupiter.html
+https://maps.jpl.nasa.gov/tmaps/saturn.html
+Enceladus, Cassini ISS February 2010 global mosaic, NASA/JPL/Space Science Institute and USGS
+https://astrogeology.usgs.gov/search/map/enceladus_cassini_global_mosaic_110m
+These maps were resized and re-encoded as JPEG for shared use by the plugin Orrery and native Atlas.

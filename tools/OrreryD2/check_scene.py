@@ -45,13 +45,20 @@ def instrument(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New directory for builds and logs")
-    output = parser.parse_args().output.resolve()
+    parser.add_argument("--plugin-root", type=Path, required=True, help="Plugin checkout providing DockCheck")
+    parser.add_argument("--bridge-root", type=Path, required=True, help="Build-NativeOrrery output directory")
+    args = parser.parse_args()
+    output = args.output.resolve()
+    dock = args.plugin_root.resolve() / "tools/OrreryD2/DockCheck.csproj"
+    bridge = args.bridge_root.resolve()
+    if not dock.is_file() or not (bridge / "atlas_d2.dll").is_file():
+        parser.error("Build the native renderer and supply the matching plugin checkout")
     output.mkdir(parents=True)
     host = output / "host"
     options = ["-c", "Release", "--artifacts-path", output / "build", "-v:q"]
-    subprocess.run(["dotnet", "build", HERE / "DockCheck.csproj", *options, "-o", host], check=True)
+    subprocess.run(["dotnet", "build", dock, *options, "-o", host], check=True)
     subprocess.run(["dotnet", "publish", REPO / "src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj",
-                    *options, "--no-self-contained", "-p:D2=true", "-o", host / "renderer"], check=True)
+                    *options, "--no-self-contained", "-p:D2=true", f"-p:BridgeRoot={bridge}/", "-o", host / "renderer"], check=True)
     assets = host / "orrery"
     assets.mkdir()
     for name in ("states.bin", "models.bin", "glyphs.png", "earth-blue-marble.jpg"):

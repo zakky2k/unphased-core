@@ -6,8 +6,12 @@
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
-  <!-- Unphased Core consumption: single-identity mechanism (UPN-304.9). -->
-  <Import Project="../../build/UnphasedCore.props" />
+  <!-- Post-split (UPN-304.8, ownership matrix §4): the Core repository references the
+       Core project directly; the single-identity consumption mechanism (build/UnphasedCore.props)
+       belongs to consumer repositories, not to Core's own test suite. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/UnphasedCore/UnphasedCore.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
     <PackageReference Include="NUnit" Version="4.4.0" />
