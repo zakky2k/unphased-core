@@ -31,11 +31,11 @@ foreach ($file in $wheels.Keys) {
 & "$root/src/UnphasedCore/Orrery/Renderer/Native/Build-Bridge.ps1" -WorkDirectory $work
 $project = "$root/src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj"
 $renderer = Join-Path $work 'renderer'
-& dotnet publish $project -c Release --no-self-contained -p:D2=true "-p:BridgeRoot=$work/" -o $renderer -v:q
+& dotnet publish $project -c Release --no-self-contained -p:WEBGPU=true "-p:BridgeRoot=$work/" -o $renderer -v:q
 if ($LASTEXITCODE) { throw 'Failed to build the private Orrery renderer.' }
 
 # Resolve notices from the same package root and versions as the restored renderer.
-$packages = (& dotnet msbuild $project -getProperty:NuGetPackageRoot -p:D2=true).Trim()
+$packages = (& dotnet msbuild $project -getProperty:NuGetPackageRoot -p:WEBGPU=true).Trim()
 if ($LASTEXITCODE -or !$packages) { throw 'Unable to locate the restored packages.' }
 $licenses = [ordered]@{
     'wgpu-native 29.0.1.1 (6aed50955d934ac36049ba8d002034841633ae02)' = "$PSScriptRoot/vendor/wgpu-native-LICENSE.txt"
@@ -53,9 +53,9 @@ $bridgeHeader = @'
 Unphased Nights native renderer — component notices
 ===================================================
 
-atlas_d2.dll — Unphased native bridge (MPL-2.0)
+atlas_gpu.dll — Unphased native bridge (MPL-2.0)
 -----------------------------------------------
-atlas_d2.dll is Unphased Nights code, not third-party: it is built from
+atlas_gpu.dll is Unphased Nights code, not third-party: it is built from
 src/UnphasedCore/Orrery/Renderer/Native/bridge.c under the project's MPL-2.0
 licence (LICENSE.txt) with the Zig 0.14.1 compiler (a build tool; not
 redistributed). It links

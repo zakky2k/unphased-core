@@ -2,7 +2,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 using System.Numerics;
 using System.Text.Json;
-#if !D2
+#if !WEBGPU
 using OpenTK.Graphics.OpenGL4;
 #endif
 using SkiaSharp;
@@ -12,7 +12,7 @@ sealed partial class Gpu {
     record Part(int Vao, int Count, int Texture, int Normal, float Metal, float Roughness, float NormalScale, bool BothSides, Vector3 Tint);
     record Model(List<Part> Parts, Vector3 Center, float Radius);
     readonly Dictionary<string, Model> models = new();
-#if !D2
+#if !WEBGPU
     int program;
 #endif
     static Vector3 Vec(J v) => new(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle());
@@ -89,9 +89,9 @@ sealed partial class Gpu {
                         if (slot != 6) vertices[i * 8 + slot + 2] = v.Z;
                     }
                 }
-#if D2
+#if WEBGPU
                 int idV = meshes.Count;
-                meshes.Add(meshD2(ctx, both ? 2 : 1, maps[texture], maps[normal], ix.count, vertices));
+                meshes.Add(meshGpu(ctx, both ? 2 : 1, maps[texture], maps[normal], ix.count, vertices));
 #else
                 int idV = GL.GenVertexArray();
                 GL.BindVertexArray(idV);

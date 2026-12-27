@@ -46,17 +46,17 @@ internal static class OrreryRenderScenario
                 string key = $"{pass}-{name}";
                 var pair = frames.GetProperty(key);
                 var d1 = pair.GetProperty("D1");
-                var d2 = pair.GetProperty("D2");
+                var webGpu = pair.GetProperty("WebGPU");
                 // The observer and Jovian preset calculate distance after connecting.
                 double actual = d1.GetProperty("camera").GetProperty("distance").GetDouble();
-                bool state = JsonElement.DeepEquals(d1, d2) &&
+                bool state = JsonElement.DeepEquals(d1, webGpu) &&
                     d1.GetProperty("utc").GetInt64() == EventUtc && !d1.GetProperty("playing").GetBoolean() &&
                     d1.GetProperty("focus").GetString() == target && d1.GetProperty("selected").GetString() == target &&
                     d1.GetProperty("view").GetString() == (name == "observer" ? "observer" : target == null ? "whole" : "body") &&
                     d1.GetProperty("styleName").GetString() == (name == "glyph" ? "glyph" : "sphere") &&
                     double.IsFinite(actual) && actual > 0 && (distance == null || actual == distance);
                 ReadFrame(Path.Combine(directory, key + ".D1.rgba"), baseline);
-                ReadFrame(Path.Combine(directory, key + ".D2.rgba"), candidate);
+                ReadFrame(Path.Combine(directory, key + ".WebGPU.rgba"), candidate);
                 int max = 0, outliers = 0, alpha = 0, dark = 0, light = 0;
                 for (int i = 0; i < Bytes; i += 4) {
                     int delta = 0;

@@ -10,17 +10,17 @@ using System.Text;
 using System.Text.Json;
 
 sealed partial class Gpu : IDisposable {
-    const string Lib = "atlas_d2";
-    [DllImport(Lib)] static extern nint openD2(int backend, int lowPower, string globe, string ship, StringBuilder name);
-    [DllImport(Lib)] static extern void closeD2(nint ctx);
-    [DllImport(Lib)] static extern nint uploadD2(nint ctx, int w, int h, byte[] rgba);
-    [DllImport(Lib, EntryPoint="uploadD2")] static extern nint UploadView(nint ctx, int w, int h, nint rgba);
-    [DllImport(Lib)] static extern void releaseD2(nint view);
-    [DllImport(Lib)] static extern nint meshD2(nint ctx, int kind, nint tex, nint normal, int count, float[]? data);
-    [DllImport(Lib)] static extern void freeD2(nint mesh);
-    [DllImport(Lib)] static extern int beginD2(nint ctx, int size, int ship);
-    [DllImport(Lib)] static extern void drawD2(nint ctx, nint mesh, float[] parameters);
-    [DllImport(Lib)] static extern int readD2(nint ctx, int size, [Out] byte[] pixels);
+    const string Lib = "atlas_gpu";
+    [DllImport(Lib)] static extern nint openGpu(int lowPower, string globe, string ship, StringBuilder name);
+    [DllImport(Lib)] static extern void closeGpu(nint ctx);
+    [DllImport(Lib)] static extern nint uploadGpu(nint ctx, int w, int h, byte[] rgba);
+    [DllImport(Lib, EntryPoint="uploadGpu")] static extern nint UploadView(nint ctx, int w, int h, nint rgba);
+    [DllImport(Lib)] static extern void releaseGpu(nint view);
+    [DllImport(Lib)] static extern nint meshGpu(nint ctx, int kind, nint tex, nint normal, int count, float[]? data);
+    [DllImport(Lib)] static extern void freeGpu(nint mesh);
+    [DllImport(Lib)] static extern int beginGpu(nint ctx, int size, int ship);
+    [DllImport(Lib)] static extern void drawGpu(nint ctx, nint mesh, float[] parameters);
+    [DllImport(Lib)] static extern int readGpu(nint ctx, int size, [Out] byte[] pixels);
 
     readonly bool directUpload = Environment.GetEnvironmentVariable("ORRERY_DIRECT_UPLOAD") == "1";
     readonly bool reuse = Environment.GetEnvironmentVariable("ORRERY_REUSE_PIXELS") == "1";
@@ -38,18 +38,17 @@ sealed partial class Gpu : IDisposable {
         var name = new StringBuilder(256);
         string Shader(string key) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(typeof(Gpu).Assembly.Location)!, key+".wgsl"));
         var start = Stopwatch.GetTimestamp();
-        int backend = Environment.GetEnvironmentVariable("ORRERY_D2") == "dx12" ? 12 : 6;
         int lowPower = Environment.GetEnvironmentVariable("ORRERY_LOW_POWER") == "1" ? 1 : 0;
-        ctx = openD2(backend, lowPower, Shader("globe"), Shader("ship"), name);
-        if (ctx == 0) throw new InvalidOperationException("D2 adapter or pipeline unavailable");
-        Console.WriteLine($"D2 {name} pipelines {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2} ms");
+        ctx = openGpu(lowPower, Shader("globe"), Shader("ship"), name);
+        if (ctx == 0) throw new InvalidOperationException("WebGPU adapter or pipeline unavailable");
+        Console.WriteLine($"WebGPU {name} pipelines {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2} ms");
         Texture(1,1,[255,255,255,255]);
 #if !PLUGIN_DOCK
-        if(Environment.GetEnvironmentVariable("ORRERY_D2_RINGS")=="1") draw.Projector=this;
+        draw.Projector = this;
 #endif
     }
     nint Mesh(int kind, nint tex, nint normal, int count, float[]? data) {
-        var mesh = meshD2(ctx,kind,tex,normal,count,data);
+        var mesh = meshGpu(ctx,kind,tex,normal,count,data);
         return mesh != 0 ? mesh : throw new OutOfMemoryException();
     }
     public void Register(V8ScriptEngine js) {
@@ -61,14 +60,14 @@ sealed partial class Gpu : IDisposable {
                 ? buf.InvokeWithDirectAccess(ptr => UploadView(ctx,w,h,ptr))
                 : Upload(w,h,buf.GetBytes());
             try { globes.Add(key,Mesh(0,tex,0,3,null)); }
-            finally { releaseD2(tex); }
+            finally { releaseGpu(tex); }
         });
-        js.Script.forget = new Action<int>(key => { if (globes.Remove(key,out var m)) freeD2(m); });
+        js.Script.forget = new Action<int>(key => { if (globes.Remove(key,out var m)) freeGpu(m); });
         js.Script.ship = new Action<int,string,int,string>(Ship);
     }
     nint Upload(int w,int h,byte[] pixels) {
         if(w<=0 || h<=0 || pixels.Length!=checked(w*h*4)) throw new InvalidDataException();
-        return uploadD2(ctx,w,h,pixels);
+        return uploadGpu(ctx,w,h,pixels);
     }
     int Texture(int w,int h,byte[] pixels) {
         maps.Add(Upload(w,h,pixels));
@@ -78,7 +77,7 @@ sealed partial class Gpu : IDisposable {
         p[i]=v.X; p[i+1]=v.Y; p[i+2]=v.Z;
     }
     void Begin(int width,int ship) {
-        if(beginD2(ctx,width,ship)==0) throw new InvalidOperationException($"D2 target unavailable ({width})");
+        if(beginGpu(ctx,width,ship)==0) throw new InvalidOperationException($"WebGPU target unavailable ({width})");
     }
     void Sphere(int tile,int key,int size,string json) {
         var state=JsonSerializer.Deserialize<JsonElement>(json);
@@ -94,7 +93,7 @@ sealed partial class Gpu : IDisposable {
         }
         p[36]=state.GetProperty("emissive").GetBoolean()?1:0; p[37]=i;
         Begin(size,0);
-        drawD2(ctx,globes[key],p);
+        drawGpu(ctx,globes[key],p);
         Read(tile,size,1);
     }
     void Ship(int tile,string name,int size,string json) {
@@ -111,7 +110,7 @@ sealed partial class Gpu : IDisposable {
         foreach(var part in model.Parts) {
             Set(p,20,part.Tint);
             p[24]=part.Metal; p[25]=part.Roughness; p[26]=part.NormalScale; p[27]=part.Normal!=0?1:0;
-            drawD2(ctx,meshes[part.Vao],p);
+            drawGpu(ctx,meshes[part.Vao],p);
         }
         Read(tile,size,factor);
     }
@@ -124,7 +123,7 @@ sealed partial class Gpu : IDisposable {
         int width=size*factor;
         var pixels=Scratch(ref readPixels,width*width*4);
         var start=Stopwatch.GetTimestamp();
-        if(readD2(ctx,width,pixels)==0) throw new InvalidOperationException("D2 readback failed");
+        if(readGpu(ctx,width,pixels)==0) throw new InvalidOperationException("WebGPU readback failed");
         Timings.Read(start);
         if(factor==1) { draw.Put(tile,size,size,pixels); return; }
         var small=Scratch(ref averaged,size*size*4);
@@ -155,10 +154,10 @@ sealed partial class Gpu : IDisposable {
         int size=Math.Max(Math.Min(w,(int)Math.Ceiling(bounds.Right))-x, Math.Min(h,(int)Math.Ceiling(bounds.Bottom))-y);
         if(size<=0 || size>1024) return false;
         if(ringSource!=image) {
-            if(ringMesh!=0) { freeD2(ringMesh); ringMesh=0; }
+            if(ringMesh!=0) { freeGpu(ringMesh); ringMesh=0; }
             var view=Upload(source.Width,source.Height,source.Bytes);
             ringMesh=Mesh(0,view,0,3,null);
-            releaseD2(view);
+            releaseGpu(view);
             ringSource=image;
             projected?.Dispose(); projected=null;
         }
@@ -169,10 +168,10 @@ sealed partial class Gpu : IDisposable {
             Set(p,4,new(inv.SkewY/dst.Height,inv.ScaleY/dst.Height,(origin.Y-dst.Top)/dst.Height));
             p[38]=1;
             Begin(size,0);
-            drawD2(ctx,ringMesh,p);
+            drawGpu(ctx,ringMesh,p);
             var bytes=new byte[size*size*4];
             var start=Stopwatch.GetTimestamp();
-            if(readD2(ctx,size,bytes)==0) throw new InvalidOperationException("Ring readback failed");
+            if(readGpu(ctx,size,bytes)==0) throw new InvalidOperationException("Ring readback failed");
             Timings.Read(start);
             if(projected?.Width!=size) {
                 projected?.Dispose();
@@ -189,12 +188,12 @@ sealed partial class Gpu : IDisposable {
 #endif
     public void Dispose() {
 #if !PLUGIN_DOCK
-        if(ringMesh!=0) { freeD2(ringMesh); Console.WriteLine($"Ring projections {projections}"); }
+        if(ringMesh!=0) { freeGpu(ringMesh); Console.WriteLine($"Ring projections {projections}"); }
         projected?.Dispose();
 #endif
-        foreach(var mesh in globes.Values) freeD2(mesh);
-        foreach(var mesh in meshes) freeD2(mesh);
-        foreach(var map in maps) releaseD2(map);
-        closeD2(ctx);
+        foreach(var mesh in globes.Values) freeGpu(mesh);
+        foreach(var mesh in meshes) freeGpu(mesh);
+        foreach(var map in maps) releaseGpu(map);
+        closeGpu(ctx);
     }
 }

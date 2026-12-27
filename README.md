@@ -55,5 +55,5 @@ and `tools/orrery/THREE-LICENSE.txt`.
 
 Run `dotnet test UnphasedCore.slnx` independently. For the combined Windows Vulkan check, run
 `pwsh -File build/Build-NativeOrrery.ps1 -Output artifacts/native` followed by
-`python tools/OrreryD2/check_scene.py --plugin-root ../unphased-nina-plugin --bridge-root artifacts/native --output artifacts/scene-check`.
+`python tools/OrreryVerification/check_scene.py --plugin-root ../unphased-nina-plugin --bridge-root artifacts/native --output artifacts/scene-check`.
 Use a fresh output directory for each run. DockCheck belongs to the plugin.

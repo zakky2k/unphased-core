@@ -1,0 +1,18 @@
+<Project>
+  <!-- WebGPU (native atlas_gpu bridge) build configuration for external comparison tools. The production renderer project is self-contained and does
+       not import this file. Paths are relative to this file in
+       src/UnphasedCore/Orrery/Renderer/Native/. -->
+  <PropertyGroup Condition="'$(WEBGPU)' == 'true'">
+    <DefineConstants>$(DefineConstants);WEBGPU</DefineConstants>
+    <BridgeRoot Condition="'$(BridgeRoot)' == ''">$(MSBuildThisFileDirectory)../../../../../artifacts/native/gpu/</BridgeRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WEBGPU)' == 'true'">
+    <!-- Exclude the D1/OpenTK Gpu.cs from the WebGPU path entirely. Its GLSL raw strings
+         contain #version lines that the preprocessor misreads inside an excluded
+         #if !WEBGPU block, so #if !WEBGPU alone does not self-exclude it. -->
+    <Compile Remove="$(MSBuildProjectDirectory)/Gpu.cs"/>
+    <Compile Include="$(MSBuildThisFileDirectory)../WebGpu.cs"/>
+    <None Include="$(MSBuildThisFileDirectory)../../Scene/*.wgsl;$(BridgeRoot)atlas_gpu.dll;$(BridgeRoot)deps/wgpu/resources/wgpu_native-release.dll"
+          Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

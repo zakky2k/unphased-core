@@ -3,7 +3,7 @@
 # Linux x86-64 diagnostic bridge. Use the same wheel for headers and library.
 set -eu
 src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-dir="$src/../../../../../artifacts/native/d2"
+dir="$src/../../../../../artifacts/native/gpu"
 lib="$dir/deps/wgpu/resources"
 export ZIG_GLOBAL_CACHE_DIR="$dir/cache"
 export ZIG_LOCAL_CACHE_DIR="$dir/local"
@@ -11,4 +11,4 @@ export ZIG_LOCAL_CACHE_DIR="$dir/local"
 cd "$lib"
 "$dir/deps/ziglang/zig" cc -O2 -shared -fPIC -I"$lib" "$src/bridge.c" \
     libwgpu_native-release.so -Wl,-rpath,'$ORIGIN' -Wl,-rpath,'$ORIGIN/deps/wgpu/resources' \
-    -o "$dir/libatlas_d2.so"
+    -o "$dir/libatlas_gpu.so"

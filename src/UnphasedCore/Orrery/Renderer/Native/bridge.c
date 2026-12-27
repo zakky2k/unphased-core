@@ -40,7 +40,7 @@ static void deviceReady(WGPURequestDeviceStatus status,WGPUDevice d,WGPUStringVi
 }
 static void error(WGPUDevice const *d,WGPUErrorType type,WGPUStringView msg,void *user,void *unused) {
     ((Context*)user)->failed=1;
-    fprintf(stderr,"D2 error: %.*s\n",(int)msg.length,msg.data);
+    fprintf(stderr,"WebGPU error: %.*s\n",(int)msg.length,msg.data);
 }
 static void mapped(WGPUMapAsyncStatus status,WGPUStringView msg,void *user,void *unused) {
     ((Context*)user)->mapped=status==WGPUMapAsyncStatus_Success ? 1 : -1;
@@ -56,7 +56,7 @@ static WGPUTexture texture(Context *c,int w,int h,WGPUTextureFormat format,WGPUT
     desc.size=(WGPUExtent3D){w,h,1}; desc.format=format; desc.usage=use;
     return wgpuDeviceCreateTexture(c->device,&desc);
 }
-API void closeD2(Context *c) {
+API void closeGpu(Context *c) {
     if(c->pass) wgpuRenderPassEncoderRelease(c->pass);
     if(c->encoder) wgpuCommandEncoderRelease(c->encoder);
     for(int i=0;i<3;i++) if(c->pipes[i]) wgpuRenderPipelineRelease(c->pipes[i]);
@@ -107,20 +107,20 @@ static WGPURenderPipeline pipeline(Context *c,int kind,const char *code) {
     wgpuShaderModuleRelease(shader);
     return result;
 }
-API Context *openD2(int backend,int lowPower,const char *globe,const char *ship,char *name) {
+API Context *openGpu(int lowPower,const char *globe,const char *ship,char *name) {
     Context *c=calloc(1,sizeof(Context));
     if(!c) return NULL;
     // Isolated experiment. Preserve the unmodified all-backend control.
     WGPUInstanceExtras extras={0};
     extras.chain.sType=(WGPUSType)WGPUSType_InstanceExtras;
-    extras.backends=backend==12?WGPUInstanceBackend_DX12:WGPUInstanceBackend_Vulkan;
+    extras.backends=WGPUInstanceBackend_Vulkan;
     WGPUInstanceDescriptor instance=WGPU_INSTANCE_DESCRIPTOR_INIT;
     instance.nextInChain=&extras.chain;
     const char *single=getenv("ORRERY_SINGLE_BACKEND");
     c->instance=wgpuCreateInstance(single && !strcmp(single,"1") ? &instance : NULL);
     if(!c->instance) goto fail;
     WGPURequestAdapterOptions opt=WGPU_REQUEST_ADAPTER_OPTIONS_INIT;
-    opt.backendType=backend==12?WGPUBackendType_D3D12:WGPUBackendType_Vulkan;
+    opt.backendType=WGPUBackendType_Vulkan;
     opt.powerPreference=lowPower?WGPUPowerPreference_LowPower:WGPUPowerPreference_HighPerformance;
     // wgpu-native 29 resolves adapter and device requests inline.
     WGPURequestAdapterCallbackInfo ac=WGPU_REQUEST_ADAPTER_CALLBACK_INFO_INIT;
@@ -153,9 +153,9 @@ API Context *openD2(int backend,int lowPower,const char *globe,const char *ship,
     c->staging=buffer(c,SIDE*SIDE*4,WGPUBufferUsage_CopyDst|WGPUBufferUsage_MapRead);
     if(!c->failed) return c;
 fail:
-    closeD2(c); return NULL;
+    closeGpu(c); return NULL;
 }
-API WGPUTextureView uploadD2(Context *c,int w,int h,const unsigned char *pixels) {
+API WGPUTextureView uploadGpu(Context *c,int w,int h,const unsigned char *pixels) {
     WGPUTexture t=texture(c,w,h,WGPUTextureFormat_RGBA8Unorm,WGPUTextureUsage_TextureBinding|WGPUTextureUsage_CopyDst);
     WGPUTexelCopyTextureInfo dst=WGPU_TEXEL_COPY_TEXTURE_INFO_INIT;
     dst.texture=t;
@@ -167,8 +167,8 @@ API WGPUTextureView uploadD2(Context *c,int w,int h,const unsigned char *pixels)
     wgpuTextureRelease(t);
     return view;
 }
-API void releaseD2(WGPUTextureView view) {wgpuTextureViewRelease(view);}
-API Mesh *meshD2(Context *c,int kind,WGPUTextureView base,WGPUTextureView normal,int count,const float *vertices) {
+API void releaseGpu(WGPUTextureView view) {wgpuTextureViewRelease(view);}
+API Mesh *meshGpu(Context *c,int kind,WGPUTextureView base,WGPUTextureView normal,int count,const float *vertices) {
     Mesh *m=calloc(1,sizeof(Mesh));
     if(!m) return NULL;
     m->pipeline=kind; m->count=count;
@@ -188,11 +188,11 @@ API Mesh *meshD2(Context *c,int kind,WGPUTextureView base,WGPUTextureView normal
     wgpuBindGroupLayoutRelease(d.layout);
     return m;
 }
-API void freeD2(Mesh *m) {
+API void freeGpu(Mesh *m) {
     if(m->vertices) wgpuBufferRelease(m->vertices);
     wgpuBufferRelease(m->params); wgpuBindGroupRelease(m->group); free(m);
 }
-API int beginD2(Context *c,int size,int ship) {
+API int beginGpu(Context *c,int size,int ship) {
     if(size<1 || size>SIDE || c->failed) return 0;
     c->encoder=wgpuDeviceCreateCommandEncoder(c->device,NULL);
     WGPURenderPassColorAttachment color=WGPU_RENDER_PASS_COLOR_ATTACHMENT_INIT;
@@ -206,14 +206,14 @@ API int beginD2(Context *c,int size,int ship) {
     wgpuRenderPassEncoderSetViewport(c->pass,0,0,size,size,0,1);
     return 1;
 }
-API void drawD2(Context *c,Mesh *m,const float *params) {
+API void drawGpu(Context *c,Mesh *m,const float *params) {
     wgpuQueueWriteBuffer(c->queue,m->params,0,params,160);
     wgpuRenderPassEncoderSetPipeline(c->pass,c->pipes[m->pipeline]);
     wgpuRenderPassEncoderSetBindGroup(c->pass,0,m->group,0,NULL);
     if(m->vertices) wgpuRenderPassEncoderSetVertexBuffer(c->pass,0,m->vertices,0,WGPU_WHOLE_SIZE);
     wgpuRenderPassEncoderDraw(c->pass,m->count,1,0,0);
 }
-API int readD2(Context *c,int size,unsigned char *out) {
+API int readGpu(Context *c,int size,unsigned char *out) {
     wgpuRenderPassEncoderEnd(c->pass); wgpuRenderPassEncoderRelease(c->pass); c->pass=NULL;
     WGPUTexelCopyTextureInfo src=WGPU_TEXEL_COPY_TEXTURE_INFO_INIT;
     src.texture=c->color;

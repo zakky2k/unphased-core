@@ -2,7 +2,7 @@
 param([string]$WorkDirectory)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../../../../..").Path
-$dir=if ($WorkDirectory) { (Resolve-Path -LiteralPath $WorkDirectory).Path } else { "$root/artifacts/native/d2" }
+$dir=if ($WorkDirectory) { (Resolve-Path -LiteralPath $WorkDirectory).Path } else { "$root/artifacts/native/gpu" }
 $zig="$dir/deps/ziglang/zig.exe"
 $headers="$dir/deps/wgpu/resources"
 $env:ZIG_GLOBAL_CACHE_DIR="$dir/cache"
@@ -12,5 +12,5 @@ $exports=[regex]::Matches((Get-Content $source -Raw),'\bwgpu[A-Z]\w+(?=\()').Val
 @('LIBRARY wgpu_native-release.dll','EXPORTS') + $exports | Set-Content "$dir/wgpu.def" -Encoding ascii
 & $zig dlltool -m i386:x86-64 -d "$dir/wgpu.def" -l "$dir/wgpu.lib"
 if($LASTEXITCODE){throw 'import library'}
-& $zig cc -target x86_64-windows-gnu -O2 -s -shared -I $headers $source "$dir/wgpu.lib" -o "$dir/atlas_d2.dll"
+& $zig cc -target x86_64-windows-gnu -O2 -s -shared -I $headers $source "$dir/wgpu.lib" -o "$dir/atlas_gpu.dll"
 if($LASTEXITCODE){throw 'bridge compile'}

@@ -85,7 +85,7 @@ sealed class Drawing : IDisposable {
             default: throw new InvalidDataException(a.ToString());
         }
     }
-#if D2 && !PLUGIN_DOCK
+#if WEBGPU && !PLUGIN_DOCK
     public Gpu? Projector;
 #endif
     public void Paint(int id, int w, int h, string json) {
@@ -130,7 +130,7 @@ sealed class Drawing : IDisposable {
                         int source = a[2].GetInt32();
                         if (!snapshots.TryGetValue(source, out var picture))
                             snapshots[source] = picture = SKImage.FromBitmap(img);
-#if D2 && !PLUGIN_DOCK
+#if WEBGPU && !PLUGIN_DOCK
                         if (filter.StartsWith("brightness(") && img.Width == 1024 && img.Height == 1024 &&
                             Projector?.Ring(c, picture, img, dst, paint, w, h) == true) break;
 #endif

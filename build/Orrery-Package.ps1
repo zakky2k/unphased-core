@@ -1,7 +1,7 @@
 # Plugin-only payload. Keep the CPU recovery path and the two shaders with the private renderer.
 $OrreryRendererFiles = @(
     'adapter.js', 'Unphased.Orrery.dll', 'Unphased.Orrery.deps.json',
-    'atlas_d2.dll', 'wgpu_native-release.dll', 'globe.wgsl', 'ship.wgsl',
+    'atlas_gpu.dll', 'wgpu_native-release.dll', 'globe.wgsl', 'ship.wgsl',
     'ClearScript.Core.dll', 'ClearScript.V8.dll', 'ClearScript.V8.ICUData.dll',
     'ClearScriptV8.win-x64.dll', 'Newtonsoft.Json.dll', 'SkiaSharp.dll', 'libSkiaSharp.dll',
     'NOTICES.txt'
