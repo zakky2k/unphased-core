@@ -1,8 +1,8 @@
 # Unphased Core
 
-Platform-independent Unphased calculations, contracts and shared orrery source —
-the authoritative computation and scene layer consumed by the Unphased Nights
-plugin and Unphased Atlas.
+Unphased Core provides platform-independent .NET 8 calculations and contracts
+for the Unphased Nights plugin and Unphased Atlas. Both use the shared Orrery
+scene. The native renderer and WPF dock host target Windows (`net8.0-windows`).
 
 ## Component boundaries
 
