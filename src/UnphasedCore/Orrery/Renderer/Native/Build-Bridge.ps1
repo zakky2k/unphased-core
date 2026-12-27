@@ -2,7 +2,7 @@
 param([string]$WorkDirectory)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../../../../..").Path
-$dir=if ($WorkDirectory) { (Resolve-Path -LiteralPath $WorkDirectory).Path } else { "$root/artifacts/UPN-245/d2" }
+$dir=if ($WorkDirectory) { (Resolve-Path -LiteralPath $WorkDirectory).Path } else { "$root/artifacts/native/d2" }
 $zig="$dir/deps/ziglang/zig.exe"
 $headers="$dir/deps/wgpu/resources"
 $env:ZIG_GLOBAL_CACHE_DIR="$dir/cache"

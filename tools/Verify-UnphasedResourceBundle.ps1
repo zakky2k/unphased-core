@@ -1,5 +1,5 @@
 # Verify-UnphasedResourceBundle.ps1 - generated resource bundle provenance and integrity
-# (UPN-304.9; ported from the UPN-304.6.2 validated PoC, repository-relative defaults).
+
 # Builds (or verifies) a coherent resource bundle manifest: authoritative catalogue,
 # generated models.bin/states.bin and the Core revision that produced them.
 # Rejects mismatched bundle/Core identities (mixed-revision bundles) and tampered hashes.

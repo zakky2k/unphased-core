@@ -10,10 +10,10 @@ SCENE = Path(__file__).resolve().parent.parent / "src" / "UnphasedCore" / "Orrer
 
 @lru_cache(maxsize=1)
 def catalogue():
-    # The authoritative catalogue lives in src/UnphasedCore/Orrery/Scene (UPN-304.12).
+    # The authoritative catalogue lives in src/UnphasedCore/Orrery/Scene.
     # Packaged bundles stage a copy into orrery/; repository checkouts read the
     # authoritative source directly. The generated tools/orrery/catalogue.json duplicate
-    # is eliminated (UPN-304.6 AC12 Phase 1).
+    # is eliminated.
     path = PACK / "catalogue.json"
     if not path.is_file():
         path = SCENE / "catalogue.json"
@@ -37,7 +37,7 @@ def map_bytes(body):
 def verify_pack(repo):
     """Fail packaging if a plugin input changed without regenerating the shared pack.
 
-    Covers the full catalogue asset set (UPN-304.6 AC12 Phase 1), including the GLB
+    Covers the full catalogue asset set, including the GLB
     spacecraft models, using the same source resolution as build/Build-SharedMaps.ps1.
     """
     index = catalogue()
@@ -56,4 +56,4 @@ def verify_pack(repo):
             if stream.read(size) != source.read_bytes():
                 raise ValueError(
                     f"Shared pack is stale for {name}; rebuild with build/Build-SharedMaps.ps1 "
-                    "and sync the authoritative Scene catalogue (UPN-304.12)")
+                    "and sync the authoritative Scene catalogue")

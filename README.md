@@ -2,10 +2,9 @@
 
 Platform-independent Unphased calculations, contracts and shared orrery source —
 the authoritative computation and scene layer consumed by the Unphased Nights
-plugin and, ultimately, the Unphased Atlas application.
+plugin and Unphased Atlas.
 
-This repository was established by the UPN-304.8 three-repository migration
-(preparation, 2026-12-26). It holds:
+## Component boundaries
 
 - `src/UnphasedCore/` — shared calculations and contracts (night calculation,
   display formatting, terrain-shadow policy) and the shared orrery source
@@ -25,11 +24,13 @@ This repository was established by the UPN-304.8 three-repository migration
 
 ## Build and test
 
-From a fresh clone of this repository:
+Use Windows x64, the .NET SDK selected by [global.json](global.json)
+(10.0.4xx), the .NET 8 Desktop Runtime and access to NuGet. Run from
+the checkout root. No consumer checkout is needed for this suite.
 
 ```powershell
 dotnet build UnphasedCore.slnx
-dotnet test UnphasedCore.slnx
+dotnet test UnphasedCore.slnx --no-build
 ```
 
 The native renderer (`src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj`) is
@@ -43,12 +44,13 @@ the single-identity consumption mechanism pinned in their `UnphasedCore.pin`
 (version + exact commit SHA): Development mode uses a direct project reference
 to a sibling Core checkout; Release mode packs the pinned Core source into a
 local filesystem feed and consumes the package. Distribution is local-feed-only
-(decision-4); external publication is not authorised.
+and requires no package publication. See [Contributing](CONTRIBUTING.md).
 
 ## Licence
 
 MPL-2.0 (see `LICENSE.txt`). Third-party attribution: `THIRD-PARTY-NOTICES.txt`
 and `tools/orrery/THREE-LICENSE.txt`.
+
 ## Verification
 
 Run `dotnet test UnphasedCore.slnx` independently. For the combined Windows Vulkan check, run

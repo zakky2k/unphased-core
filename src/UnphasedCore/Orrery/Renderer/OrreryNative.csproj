@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <!-- The production renderer is the native D2 path only; the OpenTK D1 comparison
-         path lives in the private tools/OrreryComparison harness (UPN-304.5 D4). -->
+         path lives in the separate comparison harness. -->
     <DefineConstants>NATIVE_ONLY;PLUGIN_DOCK;D2</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
