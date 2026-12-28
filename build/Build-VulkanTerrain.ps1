@@ -14,3 +14,10 @@ if ($LASTEXITCODE) { throw 'Failed to build wgpu import library' }
 & $zig cc -target x86_64-windows-gnu -O2 -s -shared -I $headers $source "$dir/wgpu.lib" -ldxgi -ldxguid -o "$dir/UnphasedTerrain.dll"
 if ($LASTEXITCODE) { throw 'Failed to build Vulkan terrain bridge' }
 Copy-Item $library $dir
+
+@(
+    'UnphasedTerrain.dll is built from UnphasedCore/Terrain/terrain.c under MPL-2.0.'
+    'wgpu-native 29.0.1.1 via wgpu-py 0.33.0'
+    Get-Content -LiteralPath "$PSScriptRoot/vendor/wgpu-native-LICENSE.txt" -Raw
+    Get-Content -LiteralPath "$Dependencies/wgpu-0.33.0.dist-info/licenses/LICENSE" -Raw
+) | Set-Content -LiteralPath "$dir/Terrain-NOTICES.txt" -Encoding utf8

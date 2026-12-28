@@ -6,7 +6,7 @@ struct Scene {
 }
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(0) @binding(1) var<storage, read> dem: array<u32>;
-@group(0) @binding(2) var<storage, read_write> mask: array<u32>;
+@group(0) @binding(2) var<storage, read_write> mask: array<atomic<u32>>;
 
 const missing = -1e6;
 fn normal(p:vec2f)->vec3f {
@@ -66,23 +66,6 @@ fn occlusion(n:vec3f,mu:f32,signedHorizon:bool)->f32 {
 }
 
 
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-    let index=id.x+id.y*65535u*64u;
-    let width=u32(scene.shape.x);
-    let count=width*u32(scene.shape.y);
-    if index*4u>=count {return;}
-    var packed=0u;
-    for(var i=0u;i<4u;i++) {
-        let p=index*4u+i;
-        if p<count {
-            let v=refined(p,width,count);
-            packed |= u32(round(255*clamp(v,0.0,1.0)))<<(8u*i);
-        }
-    }
-    mask[index]=packed;
-}
-
 fn obstruction(arc:f32,n:vec3f,toward:vec3f,local:f32,tangent:f32)->f32{
     let sample=height(n*cos(arc)+toward*sin(arc));
     if sample==missing {return -1.;}
@@ -92,37 +75,71 @@ fn obstruction(arc:f32,n:vec3f,toward:vec3f,local:f32,tangent:f32)->f32{
     return (sample-local-2.*radius*halfS*halfS-horizontal*tangent)/(horizontal*scene.view.w);
 }
 
-const pi=3.141592653589793;
-fn pa(y:f32,x:f32)->f32{
-    let ax=abs(x);let ay=abs(y);
-    let r=min(ax,ay)/max(max(ax,ay),1e-30);
-    let shift=r>.41421356237;
-    let t=select(r,(r-1.)/(r+1.),shift);
-    let q=t*t;
-    let p=1.+q*(-1./3.+q*(1./5.+q*(-1./7.+q*(1./9.+q*(-1./11.+q*(1./13.+q*(-1./15.+q/17.)))))));
-    var a=t*p+select(0.,pi*.25,shift);
-    if ay>ax {a=pi*.5-a;}
-    if x<0. {a=pi-a;}
-    return select(a,-a,y<0.);
-}
-
 @group(0) @binding(3) var<storage,read_write> coarse:array<u32>;
-@compute @workgroup_size(64)
-fn start(@builtin(global_invocation_id) id: vec3u) {
-    let index=id.x+id.y*65535u*64u;
+// The native bridge binds the same pipeline twice, with a negative slot
+// for the coarse pass. The second dispatch reads the completed coarse grid.
+@compute @workgroup_size(8,8)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+    if any(id.xy>=vec2u(scene.shape.xy)) {return;}
     let w=u32(scene.shape.x);
-    if index>=w*u32(scene.shape.y) {return;}
-    coarse[index]=u32(round(255*clamp(fraction(vec2f(vec2u(index%w,index/w)),1.),0.,1.)));
-}
-fn refined(p:u32,w:u32,count:u32)->f32{
-    let a=i32(coarse[p]);
-    if p%w==0 || p%w==w-1 || p<w || p>=count-w ||
-        (abs(a-i32(coarse[p-1]))<48 && abs(a-i32(coarse[p+1]))<48 &&
-        abs(a-i32(coarse[p-w]))<48 && abs(a-i32(coarse[p+w]))<48){
-        return f32(a)/255.;
+    let p=id.x+id.y*w;
+    let first=scene.right.w<0.;
+    if !first {
+        let a=i32(coarse[p]);
+        if id.x==0u || id.x==w-1u || id.y==0u || id.y==u32(scene.shape.y)-1u ||
+            (abs(a-i32(coarse[p-1]))<48 && abs(a-i32(coarse[p+1]))<48 &&
+             abs(a-i32(coarse[p-w]))<48 && abs(a-i32(coarse[p+w]))<48) {
+            storeAlpha(p,u32(a));
+            return;
+        }
     }
-    let xy=vec2f(vec2u(p%w,p/w));
     let q=vec2f(.25,.25);
     let r=vec2f(-.25,.25);
-    return .25*(fraction(xy-q,.5)+fraction(xy+q,.5)+fraction(xy+r,.5)+fraction(xy-r,.5));
+    let samples=array<vec2f,4>(-q,q,r,-r);
+    var sum=0.;
+    let rays=select(4u,1u,first);
+    for(var i=0u;i<rays;i++){
+        let offset=select(samples[i],vec2f(0.),first);
+        sum+=fraction(vec2f(id.xy)+offset,select(.5,1.,first));
+    }
+    let alpha=u32(round(255*clamp(sum/f32(rays),0.,1.)));
+    if first {coarse[p]=alpha;} else {storeAlpha(p,alpha);}
+}
+fn storeAlpha(p:u32,alpha:u32) {
+    if alpha!=0u {atomicOr(&mask[p/4u],alpha<<(8u*(p%4u)));}
+}
+
+fn marginAt(p:vec2f,cap:i32,d:f32,origin:f32,mu:f32,local:f32,slope:f32)->f32 {
+    let sample=chordHeight(p,cap);
+    if sample==missing {return -1.;}
+    let delta=d*(2.*origin*mu+d);
+    let rise=delta/(sqrt(origin*origin+delta)+origin);
+    return (sample-local-rise)/(d*slope);
+}
+// Walk both axes of a projected segment, visiting grid posts and the
+// interior of diagonal crossings where bilinear interpolation can turn.
+fn traceChord(p:vec2f,end:vec2f,cap:i32,d:f32,span:f32,origin:f32,mu:f32,local:f32,slope:f32)->f32 {
+    var deepest=-1.;
+    let delta=end-p;
+    let steps=sign(delta);
+    let speed=max(abs(delta),vec2f(1e-8));
+    var next=select(fract(p),vec2f(1.)-fract(p),steps>vec2f(0.))/speed;
+    next=select(next,vec2f(2.),steps==vec2f(0.));
+    var prev=0.;
+    for(var i=0;i<32;i++) {
+        let at=min(1.,min(next.x,next.y));
+        let q=p+at*delta;
+        let v=marginAt(q,cap,d+at*span,origin,mu,local,slope);
+        if v>=1. {return 1.;}
+        deepest=max(deepest,v);
+        if (at-prev)*min(speed.x,speed.y)>.2 {
+            let mid=(at+prev)*.5;
+            deepest=max(deepest,marginAt(p+mid*delta,cap,d+mid*span,origin,mu,local,slope));
+            if deepest>=1. {return 1.;}
+        }
+        if at>=1. {break;}
+        prev=at;
+        if next.x<=next.y {next.x+=1./speed.x;} else {next.y+=1./speed.y;}
+    }
+    return deepest;
 }

@@ -44,11 +44,13 @@ typedef struct {
     WGPUDevice device;
     WGPUQueue queue;
 
-    WGPUComputePipeline pipes[3];
-    WGPUBuffer grid[3],params[2],out,tmp,staging;
-    size_t sizes[3],capacity;
+    WGPUComputePipeline pipes[2];
+    WGPUBuffer grid[3],params[4],out,tmp,staging;
+    size_t sizes[3],capacity,gridBytes;
     IDXGIAdapter3 *memory;
     int lunar;
+    WGPUBuffer banks[33], feedback;
+    uint32_t vendor;
     atomic_int failed,mapped;
 } Context;
 static int fits(Context *c, size_t extra) {
@@ -85,14 +87,14 @@ static WGPUBuffer buffer(Context *c,size_t n,WGPUBufferUsage use) {
 API void closeTerrain(Context *c){
     if (!c) return;
     if(c->memory) IDXGIAdapter3_Release(c->memory);
-    for(int i=0;i<3;i++){
-        if(c->pipes[i])wgpuComputePipelineRelease(c->pipes[i]);
-        if(c->grid[i])wgpuBufferRelease(c->grid[i]);
-        if(i<2 && c->params[i])wgpuBufferRelease(c->params[i]);
-    }
+    for(int i=0;i<2;i++)if(c->pipes[i])wgpuComputePipelineRelease(c->pipes[i]);
+    for(int i=0;i<3;i++)if(c->grid[i])wgpuBufferRelease(c->grid[i]);
+    for(int i=0;i<4;i++)if(c->params[i])wgpuBufferRelease(c->params[i]);
     if(c->out)wgpuBufferRelease(c->out);
     if(c->tmp)wgpuBufferRelease(c->tmp);
     if(c->staging)wgpuBufferRelease(c->staging);
+    for (int i=0; i<33; i++) if (c->banks[i]) wgpuBufferRelease(c->banks[i]);
+    if (c->feedback) wgpuBufferRelease(c->feedback);
     if(c->queue) wgpuQueueRelease(c->queue);
     if(c->device) { wgpuDevicePoll(c->device,1,NULL); wgpuDeviceRelease(c->device); }
     if(c->adapter) wgpuAdapterRelease(c->adapter);
@@ -100,7 +102,7 @@ API void closeTerrain(Context *c){
     free(c);
 }
 
-API unsigned terrainVersion(void) { return 1; }
+API unsigned terrainVersion(void) { return 4; }
 
 API Context *openTerrain(int lowPower,int lunar,size_t bytes,const char* code,char* name){
     if (!code || !name || !bytes || bytes > (512ull << 20)) return NULL;
@@ -128,6 +130,7 @@ API Context *openTerrain(int lowPower,int lunar,size_t bytes,const char* code,ch
     snprintf(name,256,"%.*s backend=%d",(int)info.device.length,info.device.data,info.backendType);
 
     int match=info.backendType==opt.backendType && info.adapterType==(lowPower?WGPUAdapterType_IntegratedGPU:WGPUAdapterType_DiscreteGPU);
+    c->vendor=info.vendorID;
     if(match) c->memory=budgetAdapter(info.vendorID,info.deviceID);
     wgpuAdapterInfoFreeMembers(info);
     if(!match || !fits(c,bytes))goto fail;
@@ -153,28 +156,58 @@ API Context *openTerrain(int lowPower,int lunar,size_t bytes,const char* code,ch
     WGPUShaderModule shader=wgpuDeviceCreateShaderModule(c->device,&mod);
 
     if(!shader)goto fail;
-    for(int i=0;i<(lunar?3:2);i++){
+    for(int i=0;i<(lunar==1?2:1);i++){
         WGPUComputePipelineDescriptor p=WGPU_COMPUTE_PIPELINE_DESCRIPTOR_INIT;
         p.compute.module=shader;
-        p.compute.entryPoint=(WGPUStringView){i==2?"slopes":i?"main":"start",i==2?6:i?4:5};
+        p.compute.entryPoint=lunar==2?(WGPUStringView){"photo",5}:(WGPUStringView){i?"slopes":"main",i?6:4};
         c->pipes[i]=wgpuDeviceCreateComputePipeline(c->device,&p);
         if(!c->pipes[i] || c->failed){c->failed=1;break;}
-        if(i<2)c->params[i]=buffer(c,144,WGPUBufferUsage_Uniform|WGPUBufferUsage_CopyDst);
     }
     wgpuShaderModuleRelease(shader);
-    if(!c->failed && c->params[0] && c->params[1])return c;
+    if(c->failed)goto fail;
+    // A planetary batch can hold two grids. Each needs its own coarse
+    // and refinement constants until the command buffer has completed.
+    for(int i=0;i<(lunar==2?1:lunar?2:4);i++){
+        c->params[i]=buffer(c,lunar==2?192:144,WGPUBufferUsage_Uniform|WGPUBufferUsage_CopyDst);
+        if(!c->params[i] || c->failed)goto fail;
+    }
+    return c;
 fail:closeTerrain(c); return NULL;
 }
-API int uploadTerrain(Context*c,unsigned i,const void* ptr,size_t n){
-    if(!c||i>(c->lunar?2:1)||c->failed||c->grid[i]||!ptr||!n||n%4||n>(512ull<<20)-c->sizes[0]-c->sizes[1]-c->sizes[2]||!fits(c,n))return 0;
+// A block maximum bounds all bilinear samples whose four posts lie in that block.
+// Append the small index once per immutable planetary grid, outside the height plane.
+API int uploadTerrain(Context*c,unsigned i,const void* ptr,size_t n,unsigned width,unsigned height){
+    if (!c || i>(c->lunar?2:1) || c->failed || c->grid[i] || !ptr || !n || n%4 ||
+        n>(512ull<<20)-c->sizes[0]-c->sizes[1]-c->sizes[2]) return 0;
+    if (!c->lunar && (width>16384 || height>16384 || n!=4ull*width*height)) return 0;
+    size_t columns=(width+15)/16;
+    size_t blocks=c->lunar?0:columns*((height+15)/16);
+    size_t bytes=n+blocks*sizeof(float);
+    if (bytes>(512ull<<20)-c->gridBytes || !fits(c,bytes)) return 0;
+    c->gridBytes+=bytes;
     c->sizes[i]=n;
-    c->grid[i]=buffer(c,n,WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst);
-    if(!c->grid[i] || c->failed)return 0;
+    c->grid[i]=buffer(c,bytes,WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst);
+    if (!c->grid[i] || c->failed) return 0;
     wgpuQueueWriteBuffer(c->queue,c->grid[i],0,ptr,n);
+    if (blocks) {
+        float *maxima=malloc(blocks*sizeof(float));
+        if (!maxima) return 0;
+        for (size_t j=0;j<blocks;j++) maxima[j]=-1e6f;
+        const float *grid=ptr;
+        for (unsigned y=0;y<height;y++) {
+            float *row=maxima+(y/16)*columns;
+            for (unsigned x=0;x<width;x++) {
+                float v=grid[y*width+x];
+                if (v>row[x/16]) row[x/16]=v;
+            }
+        }
+        wgpuQueueWriteBuffer(c->queue,c->grid[i],n,maxima,blocks*sizeof(float));
+        free(maxima);
+    }
     return !c->failed;
 }
 API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst,size_t pixels,int slopes){
-    if(!c||c->failed||count<1||count>2||!pixels||pixels>9000000 || (slopes&&!c->lunar) || (c->lunar&&count!=1)||!dst||!scene)return 0;
+    if(!c||c->failed||count<1||count>2||!pixels||pixels>9000000 || c->lunar==2 || (slopes&&!c->lunar) || (c->lunar&&count!=1)||!dst||!scene)return 0;
     size_t stride=slopes?pixels*4:((pixels+3)&~(size_t)3);
     for(int i=0;i<count;i++){
         const float *s=scene+36*i;
@@ -188,7 +221,7 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
         if(c->out)wgpuBufferRelease(c->out);
         if(c->tmp)wgpuBufferRelease(c->tmp);
         if(c->staging)wgpuBufferRelease(c->staging);
-        c->out=buffer(c,capacity*4,WGPUBufferUsage_Storage|WGPUBufferUsage_CopySrc);
+        c->out=buffer(c,capacity*4,WGPUBufferUsage_Storage|WGPUBufferUsage_CopySrc|WGPUBufferUsage_CopyDst);
         c->tmp=buffer(c,capacity*4,WGPUBufferUsage_Storage);
         c->staging=buffer(c,capacity*4,WGPUBufferUsage_MapRead|WGPUBufferUsage_CopyDst);
         if(!c->out||!c->tmp||!c->staging||c->failed)return 0;
@@ -197,27 +230,37 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
     WGPUCommandEncoder enc=wgpuDeviceCreateCommandEncoder(c->device,NULL);
     if (!enc) return 0;
     for(int i=0;i<count;i++){
-        wgpuQueueWriteBuffer(c->queue,c->params[i],0,scene+36*i,144);
-        WGPUBuffer list[]={c->params[i],c->grid[(int)scene[i*36+7]],c->out,c->tmp,
+        // The slot indexes the native binding. After binding, reuse its
+        // uniform word to distinguish the two passes of the shadow shader.
+        if(!slopes){
+            float coarse[36];
+            memcpy(coarse,scene+36*i,sizeof(coarse));
+            coarse[7]=-1;
+            wgpuQueueWriteBuffer(c->queue,c->params[2*i],0,coarse,sizeof(coarse));
+        }
+        wgpuQueueWriteBuffer(c->queue,c->params[2*i+1],0,scene+36*i,144);
+        WGPUBuffer list[]={NULL,c->grid[(int)scene[i*36+7]],c->out,c->tmp,
             c->grid[1]?c->grid[1]:c->grid[0],c->grid[2]?c->grid[2]:c->grid[0]};
-        for(int j=slopes?2:0;j<(slopes?3:2);j++){
+        // Independent edge rays can run in parallel. Each lane owns one byte.
+        if (!slopes) wgpuCommandEncoderClearBuffer(enc,c->out,0,stride);
+        for(int j=slopes?1:0;j<2;j++){
+            list[0]=c->params[2*i+j];
             WGPUBindGroupEntry e[6];
             unsigned n=0;
             for(int k=0;k<(c->lunar?6:4);k++){
-                if((!j&&k==2)||(j==2&&k==3))continue;
+                if(slopes && k==3)continue;
                 e[n]=(WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
                 e[n].binding=k;e[n].buffer=list[k];e[n].size=wgpuBufferGetSize(list[k]);n++;
             }
             WGPUBindGroupDescriptor d=WGPU_BIND_GROUP_DESCRIPTOR_INIT;
-            d.layout=wgpuComputePipelineGetBindGroupLayout(c->pipes[j],0);
+            d.layout=wgpuComputePipelineGetBindGroupLayout(c->pipes[slopes?1:0],0);
             d.entryCount=n;d.entries=e;
             WGPUBindGroup group=wgpuDeviceCreateBindGroup(c->device,&d);
             WGPUComputePassEncoder pass=wgpuCommandEncoderBeginComputePass(enc,NULL);
-            wgpuComputePassEncoderSetPipeline(pass,c->pipes[j]);
+            wgpuComputePassEncoderSetPipeline(pass,c->pipes[slopes?1:0]);
             wgpuComputePassEncoderSetBindGroup(pass,0,group,0,NULL);
-            unsigned block=j==1?256:64;
-            unsigned groups=(unsigned)((pixels+block-1)/block);
-            wgpuComputePassEncoderDispatchWorkgroups(pass,groups>65535?65535:groups,(groups+65534)/65535,1);
+            unsigned w=(unsigned)scene[i*36+24], h=(unsigned)scene[i*36+25];
+            wgpuComputePassEncoderDispatchWorkgroups(pass,(w+7)/8,(h+7)/8,1);
             wgpuComputePassEncoderEnd(pass);wgpuComputePassEncoderRelease(pass);
             wgpuBindGroupRelease(group);wgpuBindGroupLayoutRelease(d.layout);
         }
@@ -241,4 +284,133 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
     if(slopes) pixels*=4;
     for(int i=0;i<count;i++)memcpy(dst+i*pixels,pixelsPtr+i*stride,pixels);
     wgpuBufferUnmap(c->staging);return !c->failed;
+}
+
+// Photo banks are addressed by opaque indices. Slot zero is the nonresident sentinel.
+#define TILE_BYTES (512ull * 512 * 4)
+API uint32_t photoVendor(Context *c) { return c->vendor; }
+
+API int photoBudget(Context *c, uint64_t *budget, uint64_t *usage) {
+    DXGI_QUERY_VIDEO_MEMORY_INFO info;
+    if (!c || c->lunar!=2 || c->failed ||
+        FAILED(IDXGIAdapter3_QueryVideoMemoryInfo(c->memory,0,DXGI_MEMORY_SEGMENT_GROUP_LOCAL,&info))) return 0;
+    *budget=info.Budget;
+    *usage=info.CurrentUsage;
+    return 1;
+}
+
+API int photoBank(Context *c, unsigned id, unsigned count) {
+    if (!c || c->lunar!=2 || id>32 || count>512) return 0;
+    if (id) {
+        if (count) return 0;
+        if (c->banks[id]) wgpuBufferRelease(c->banks[id]);
+        c->banks[id]=NULL;
+        return 1;
+    }
+    if (!count || c->failed || !fits(c,count*TILE_BYTES)) return 0;
+    for (id=1; id<=32; id++) {
+        if (c->banks[id]) continue;
+        c->banks[id]=buffer(c,count*TILE_BYTES,WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst|WGPUBufferUsage_CopySrc);
+        return c->banks[id] && !c->failed ? id : 0;
+    }
+    return 0;
+}
+
+static int validTile(Context *c,unsigned bank,unsigned slot) {
+    return bank && bank<=32 && c->banks[bank] && slot<wgpuBufferGetSize(c->banks[bank])/TILE_BYTES;
+}
+
+API int photoTile(Context *c,unsigned dst,unsigned at,unsigned src,unsigned from,const void *data) {
+    if (!c || c->lunar!=2 || c->failed || !validTile(c,dst,at)) return 0;
+    if (data) {
+        wgpuQueueWriteBuffer(c->queue,c->banks[dst],at*TILE_BYTES,data,TILE_BYTES);
+    } else {
+        if (src==dst || !validTile(c,src,from)) return 0;
+        WGPUCommandEncoder enc=wgpuDeviceCreateCommandEncoder(c->device,NULL);
+        if (!enc) return 0;
+        wgpuCommandEncoderCopyBufferToBuffer(enc,c->banks[src],from*TILE_BYTES,c->banks[dst],at*TILE_BYTES,TILE_BYTES);
+        WGPUCommandBuffer cmd=wgpuCommandEncoderFinish(enc,NULL);
+        wgpuCommandEncoderRelease(enc);
+        if (!cmd) return 0;
+        wgpuQueueSubmit(c->queue,1,&cmd);
+        wgpuCommandBufferRelease(cmd);
+    }
+    return !c->failed;
+}
+
+static int reservePhoto(Context *c,WGPUBuffer *b,size_t n,WGPUBufferUsage usage) {
+    if (*b && wgpuBufferGetSize(*b)>=n) return 1;
+    if (!fits(c,n)) return 0;
+    if (*b) wgpuBufferRelease(*b);
+    *b=buffer(c,n,usage);
+    return *b && !c->failed;
+}
+
+// Scene, page descriptions, tone/region lookup, slot table, resident pixels, requests, image.
+API int photoPass(Context *c,const float *scene,const void *maps,size_t mapBytes,
+                  const void *lookup,size_t lookupBytes,const void *slots,size_t slotBytes,
+                  unsigned bank,unsigned w,unsigned h,void *dst,size_t bytes) {
+    if (!c || c->lunar!=2 || c->failed || !w || !h || w>4096 || h>4096 || !dst ||
+        !bytes || bytes>64ull<<20 || bank>32 || (bank && !c->banks[bank])) return 0;
+    int discover=scene[44]!=0;
+    if (!discover && bytes!=(size_t)w*h*4) return 0;
+    const void *data[]={maps,lookup,slots};
+    size_t sizes[]={mapBytes,lookupBytes,slotBytes};
+    for (int i=0;i<3;i++) {
+        if (!sizes[i] || sizes[i]>64ull<<20 || !data[i] ||
+            !reservePhoto(c,&c->grid[i],sizes[i],WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst)) return 0;
+        wgpuQueueWriteBuffer(c->queue,c->grid[i],0,data[i],sizes[i]);
+    }
+    if (!reservePhoto(c,&c->tmp,4,WGPUBufferUsage_Storage) ||
+        !reservePhoto(c,&c->feedback,discover?bytes:4,WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst|WGPUBufferUsage_CopySrc) ||
+        !reservePhoto(c,&c->out,discover?4:bytes,WGPUBufferUsage_Storage|WGPUBufferUsage_CopySrc) ||
+        !reservePhoto(c,&c->staging,bytes,WGPUBufferUsage_MapRead|WGPUBufferUsage_CopyDst)) return 0;
+    wgpuQueueWriteBuffer(c->queue,c->params[0],0,scene,192);
+    WGPUBuffer list[]={c->params[0],c->grid[0],c->grid[1],c->grid[2],bank?c->banks[bank]:c->tmp,c->feedback,c->out};
+    WGPUBindGroupEntry entries[7];
+    for (int i=0;i<7;i++) {
+        entries[i]=(WGPUBindGroupEntry)WGPU_BIND_GROUP_ENTRY_INIT;
+        entries[i].binding=i;
+        entries[i].buffer=list[i];
+        entries[i].size=wgpuBufferGetSize(list[i]);
+    }
+    WGPUBindGroupDescriptor d=WGPU_BIND_GROUP_DESCRIPTOR_INIT;
+    d.layout=wgpuComputePipelineGetBindGroupLayout(c->pipes[0],0);
+    if (!d.layout) return 0;
+    d.entries=entries;
+    d.entryCount=7;
+    WGPUBindGroup group=wgpuDeviceCreateBindGroup(c->device,&d);
+    wgpuBindGroupLayoutRelease(d.layout);
+    if (!group) return 0;
+    WGPUCommandEncoder enc=wgpuDeviceCreateCommandEncoder(c->device,NULL);
+    if (!enc) {wgpuBindGroupRelease(group);return 0;}
+    if (discover) wgpuCommandEncoderClearBuffer(enc,c->feedback,0,bytes);
+    WGPUComputePassEncoder pass=wgpuCommandEncoderBeginComputePass(enc,NULL);
+    if (!pass) {wgpuCommandEncoderRelease(enc);wgpuBindGroupRelease(group);return 0;}
+    wgpuComputePassEncoderSetPipeline(pass,c->pipes[0]);
+    wgpuComputePassEncoderSetBindGroup(pass,0,group,0,NULL);
+    wgpuComputePassEncoderDispatchWorkgroups(pass,(w+7)/8,(h+7)/8,1);
+    wgpuComputePassEncoderEnd(pass);
+    wgpuComputePassEncoderRelease(pass);
+    wgpuBindGroupRelease(group);
+    wgpuCommandEncoderCopyBufferToBuffer(enc,discover?c->feedback:c->out,0,c->staging,0,bytes);
+    WGPUCommandBuffer cmd=wgpuCommandEncoderFinish(enc,NULL);
+    wgpuCommandEncoderRelease(enc);
+    if (!cmd) return 0;
+    wgpuQueueSubmit(c->queue,1,&cmd);
+    wgpuCommandBufferRelease(cmd);
+    if (c->failed) return 0;
+    WGPUBufferMapCallbackInfo cb=WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
+    cb.mode=WGPUCallbackMode_AllowProcessEvents;
+    cb.callback=mapped;
+    cb.userdata1=c;
+    c->mapped=0;
+    wgpuBufferMapAsync(c->staging,WGPUMapMode_Read,0,bytes,cb);
+    wgpuDevicePoll(c->device,1,NULL);
+    wgpuInstanceProcessEvents(c->instance);
+    if (c->mapped!=1) return 0;
+    const void *pixels=wgpuBufferGetConstMappedRange(c->staging,0,bytes);
+    if (pixels) memcpy(dst,pixels,bytes);
+    wgpuBufferUnmap(c->staging);
+    return pixels && !c->failed;
 }

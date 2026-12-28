@@ -59,11 +59,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup Condition="'$(VulkanTerrainRoot)' == ''">
-    <Compile Remove="Terrain/VulkanTerrain.cs" />
+    <Compile Remove="Terrain/VulkanTerrain.cs;Terrain/VulkanPhoto.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(VulkanTerrainRoot)' != ''">
     <EmbeddedResource Include="Terrain/*.wgsl" LogicalName="Terrain.%(Filename)%(Extension)" />
-    <Content Include="$(VulkanTerrainRoot)/UnphasedTerrain.dll;$(VulkanTerrainRoot)/wgpu_native-release.dll"
+    <Content Include="$(VulkanTerrainRoot)/UnphasedTerrain.dll;$(VulkanTerrainRoot)/wgpu_native-release.dll;$(VulkanTerrainRoot)/Terrain-NOTICES.txt"
              Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

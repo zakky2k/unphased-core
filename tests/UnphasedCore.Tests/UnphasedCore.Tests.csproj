@@ -6,6 +6,9 @@
     <IsTestProject>true</IsTestProject>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(VulkanTerrainRoot)' != ''">
+    <DefineConstants>$(DefineConstants);VULKAN_TERRAIN</DefineConstants>
+  </PropertyGroup>
   <!-- Post-split: the Core repository references the
        Core project directly; the single-identity consumption mechanism (build/UnphasedCore.props)
        belongs to consumer repositories, not to Core's own test suite. -->

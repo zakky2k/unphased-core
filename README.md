@@ -48,9 +48,32 @@ consumers using the same Core project reference. Keep these builds separate
 from release outputs. Core packaging is disabled for this configuration.
 Normal builds exclude the binding, shaders and native payload.
 
-Each session owns immutable grids and serialises dispatch and readback.
+Build the ABI 4 bridge and managed assembly together. The native bridge
+uses separate uniform buffers for coarse and refinement passes on a
+single compiled shadow pipeline. Both sessions reject older bridges.
+The photo session suppresses repeated page requests within a pixel,
+retains uploaded imagery in slots and dispatches sampling and blending. The host chooses which slots to evict. Adapter
+initialisation is serialised across photo and terrain sessions.
+
+Each terrain session owns immutable grids and serialises dispatch and readback.
+Planetary refinement skips blocks using a conservative height index.
+Refined planetary rays and high polar lunar rays sample grid crossings.
+The terrain memory limit includes the block index.
 Planet batches preserve the requested order of up to two resident grids.
 The Moon uses a float overview or packed heights with optional polar caps.
+If raw packed grids exceed the upload budget, Core stores each complete
+8 × 8 block as its minimum and fixed-width integer differences. The shader
+reconstructs the exact unsigned samples before interpolation.
+When `UsesCompressedHeights` is set, `UploadCompressedRows` accepts
+consecutive 512-row bands and a shorter final band. The encoder reuses
+the input band, retains block offsets across bands and uploads only the
+used part of its bounded output buffer. Cancellation or an incomplete
+read before submission leaves the slot unused. The polar
+march uses conservative block ceilings to skip heights below the ray.
+Through the polar transition the ray tracks crossings on both grids and
+requires both ceilings to be clear before skipping a segment. Incomplete
+blocks in this mode or compressed data that still exceed the budget trigger
+CPU fallback. `ResidentLunarBytes` counts the uploaded representation.
 The bridge requests discrete Vulkan hardware by default. Set
 `UNPHASED_TERRAIN_ADAPTER=integrated` to qualify an integrated adapter.
 DXGI supplies memory telemetry only. Ambiguous devices, more than 512 MiB of
