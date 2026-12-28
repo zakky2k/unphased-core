@@ -37,16 +37,24 @@ The native renderer (`src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj`) is
 Windows-only (WPF + ClearScript/V8) and is included in the solution for Windows
 builds.
 
-### Windows Vulkan terrain qualification
+### Windows Vulkan terrain and imagery
 
-The optional x64 bridge uses the pinned wgpu-native runtime and Zig toolchain
-from the native Orrery build. From Core, pass the extracted dependency
-directory containing `wgpu/resources` and `ziglang` to
-`./build/Build-VulkanTerrain.ps1 -Dependencies $deps -Output $native`.
-Use the absolute output path with `-p:VulkanTerrainRoot=$native` on both
-consumers using the same Core project reference. Keep these builds separate
-from release outputs. Core packaging is disabled for this configuration.
-Normal builds exclude the binding, shaders and native payload.
+The portable Core assembly and its local NuGet package include the managed
+bindings and embedded WGSL shaders. Native libraries load only when a Windows
+x64 session opens. Windows applications import `build/VulkanTerrain.targets`
+from the matching Core source checkout. The target builds the native bridge
+in `obj/terrain/<configuration>` beneath the application project, then copies
+`UnphasedTerrain.dll`, `wgpu_native-release.dll` and `Terrain-NOTICES.txt` to
+the application and downstream build and publish outputs.
+
+PowerShell 7 runs `build/Build-VulkanTerrain.ps1 -Output <directory>`.
+It shares the native Orrery build's pinned wgpu-py 0.33.0 and Zig 0.14.1
+Windows x64 wheels. Python with pip downloads missing wheels without
+installing them. For offline builds set `ATLAS_ORRERY_WHEELS` to a directory
+containing both wheels. The restore script checks archive hashes before
+extraction. The terrain build keeps its inputs beside the output directory
+and checks source, tool script, licence and output hashes before reusing a
+build. Pass `-Rebuild` for a fresh compilation.
 
 Build the ABI 4 bridge and managed assembly together. The native bridge
 uses separate uniform buffers for coarse and refinement passes on a
@@ -74,8 +82,10 @@ Through the polar transition the ray tracks crossings on both grids and
 requires both ceilings to be clear before skipping a segment. Incomplete
 blocks in this mode or compressed data that still exceed the budget trigger
 CPU fallback. `ResidentLunarBytes` counts the uploaded representation.
-The bridge requests discrete Vulkan hardware by default. Set
-`UNPHASED_TERRAIN_ADAPTER=integrated` to qualify an integrated adapter.
+Both session types try a discrete Vulkan adapter first and then an
+integrated adapter if the first is unavailable. Set
+`UNPHASED_TERRAIN_ADAPTER` to `discrete` or `integrated` to require one
+hardware class. An invalid preference disables acceleration.
 DXGI supplies memory telemetry only. Ambiguous devices, more than 512 MiB of
 terrain, more than nine million output pixels or allocations exceeding 75%
 of the current local budget with a 128 MiB reserve cause the host to fall
@@ -97,7 +107,12 @@ and `tools/orrery/THREE-LICENSE.txt`.
 
 ## Verification
 
-Run `dotnet test UnphasedCore.slnx` independently. For the combined Windows Vulkan check, run
+Run `dotnet test UnphasedCore.slnx` independently. To verify the exported
+terrain ABI on Windows x64, set `UNPHASED_TERRAIN_TEST_DIRECTORY` to the
+absolute path of a fresh native output and run
+`dotnet test tests/UnphasedCore.Tests --filter FullyQualifiedName=UnphasedCore.Tests.VulkanTerrainTests.BuiltBridgeExportsTheExpectedAbi`.
+
+For the combined Windows Vulkan check, run
 `pwsh -File build/Build-NativeOrrery.ps1 -Output artifacts/native` followed by
 `python tools/OrreryVerification/check_scene.py --plugin-root ../unphased-nina-plugin --bridge-root artifacts/native --output artifacts/scene-check`.
 Use a fresh output directory for each run. DockCheck belongs to the plugin.

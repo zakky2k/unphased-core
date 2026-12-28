@@ -47,6 +47,11 @@ MPL-2.0.
 
 Native renderer (Orrery) components — bundled in renderer/
 -----------------------------------------------------------
+The Windows terrain and photo bridge UnphasedTerrain.dll is built from
+src/UnphasedCore/Terrain/terrain.c under MPL-2.0. It uses the same wgpu-native
+runtime described below. The application distributes the wgpu-native and
+wgpu-py licences in Terrain-NOTICES.txt. Zig 0.14.1 is a build tool only.
+
 The native Orrery renderer and its bridge ship with the plugin. Their own source — atlas_gpu.dll
 built from src/UnphasedCore/Orrery/Renderer/Native/bridge.c, and Unphased.Orrery.dll built from the
 self-contained renderer project at src/UnphasedCore/Orrery/Renderer together with the shared scene

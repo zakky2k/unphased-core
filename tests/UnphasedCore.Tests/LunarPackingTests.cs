@@ -1,5 +1,4 @@
 // MPL-2.0
-#if VULKAN_TERRAIN
 using NUnit.Framework;
 using Zakfo.Unphased.Core;
 using System.Runtime.InteropServices;
@@ -86,4 +85,3 @@ public class LunarPackingTests
             VulkanTerrain.PackHeights(new byte[128], 8, 8, 1024, new CancellationToken(true)));
     }
 }
-#endif

@@ -31,20 +31,8 @@ public sealed partial class VulkanTerrain
 
         public PhotoSession(uint? vendor = null)
         {
-            if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
-                throw new NotSupportedException("Photo acceleration requires Windows x64.");
             var name = new byte[256];
-            int integrated = Environment.GetEnvironmentVariable("UNPHASED_TERRAIN_ADAPTER") == "integrated" ? 1 : 0;
-            try {
-                if (terrainVersion() != 4) throw new NotSupportedException("Photo bridge version mismatch.");
-                lock (OpenGate) device = openTerrain(integrated, 2, 1, Shader("Angles") + "\n" + Shader("Photo"), name);
-            } catch (BadImageFormatException ex) {
-                throw new NotSupportedException("Invalid photo runtime.", ex);
-            }
-            if (device.IsInvalid) {
-                device.Dispose();
-                throw new AdapterUnavailableException("Vulkan photo adapter unavailable.");
-            }
+            device = OpenDevice(2, 1, Shader("Angles") + "\n" + Shader("Photo"), name);
             if (vendor.HasValue && vendor.Value != photoVendor(device)) {
                 device.Dispose();
                 throw new NotSupportedException("No eligible Vulkan photo device.");

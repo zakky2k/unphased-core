@@ -16,6 +16,7 @@ public sealed partial class VulkanTerrain : IDisposable
     private static readonly object OpenGate = new();
     public sealed class AdapterUnavailableException(string message) : NotSupportedException(message);
 
+    internal const uint BridgeVersion = 4;
     private const string Library = "UnphasedTerrain.dll";
     private const DllImportSearchPath Search = DllImportSearchPath.AssemblyDirectory |
         DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32;
@@ -55,10 +56,36 @@ public sealed partial class VulkanTerrain : IDisposable
         return reader.ReadToEnd();
     }
 
+    // Explicit requests must never silently select a different adapter.
+    internal static ReadOnlySpan<int> AdapterOrder(string? preference) => preference?.Trim().ToLowerInvariant() switch {
+        null or "" => [0, 1],
+        "discrete" => [0],
+        "integrated" => [1],
+        _ => throw new NotSupportedException("Unknown Vulkan adapter preference.")
+    };
+
+    private static Device OpenDevice(int kind, nuint bytes, string code, byte[] name)
+    {
+        if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
+            throw new NotSupportedException("Vulkan acceleration requires Windows x64.");
+        try {
+            if (terrainVersion() != BridgeVersion) throw new NotSupportedException("Terrain bridge version mismatch.");
+            lock (OpenGate) {
+                foreach (int integrated in AdapterOrder(Environment.GetEnvironmentVariable("UNPHASED_TERRAIN_ADAPTER"))) {
+                    Array.Clear(name);
+                    var candidate = openTerrain(integrated, kind, bytes, code, name);
+                    if (!candidate.IsInvalid) return candidate;
+                    candidate.Dispose();
+                }
+            }
+        } catch (BadImageFormatException e) {
+            throw new NotSupportedException("Invalid Vulkan runtime.", e);
+        }
+        throw new AdapterUnavailableException("No eligible Vulkan device with sufficient memory.");
+    }
+
     private VulkanTerrain(ulong bytes, bool lunar, bool overview, ulong? available)
     {
-        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
-            throw new NotSupportedException("The terrain bridge requires Windows x64.");
         const ulong reserve = 128UL << 20;
         ulong availableBytes = available ?? ulong.MaxValue;
         uploadLimit = Math.Min(512UL << 20, availableBytes > reserve ? availableBytes - reserve : 0);
@@ -75,18 +102,7 @@ public sealed partial class VulkanTerrain : IDisposable
             shader = "const compressedHeights = " + (compressed ? "true" : "false") + ";\n"
                 + "const floatOverview = " + (overview ? "true" : "false") + ";\n" + shader;
         }
-        // Only qualification builds expose adapter selection. Never silently substitute software.
-        int integrated = Environment.GetEnvironmentVariable("UNPHASED_TERRAIN_ADAPTER") == "integrated" ? 1 : 0;
-        try {
-            if (terrainVersion() != 4) throw new NotSupportedException("Terrain bridge version mismatch.");
-            lock (OpenGate) device = openTerrain(integrated, lunar ? 1 : 0, (nuint)Math.Min(bytes, uploadLimit), shader, name);
-        } catch (BadImageFormatException e) {
-            throw new NotSupportedException("Invalid terrain runtime.", e);
-        }
-        if (device.IsInvalid) {
-            device.Dispose();
-            throw new AdapterUnavailableException("No eligible Vulkan device with sufficient memory.");
-        }
+        device = OpenDevice(lunar ? 1 : 0, (nuint)Math.Min(bytes, uploadLimit), shader, name);
         Adapter = "Vulkan " + Encoding.UTF8.GetString(name).TrimEnd('\0');
     }
 
