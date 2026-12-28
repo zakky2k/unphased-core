@@ -22,6 +22,21 @@ scene. The native renderer and WPF dock host target Windows (`net8.0-windows`).
   `models.bin`/`states.bin`), asset documentation and third-party licences.
 - `assets/` — atlas and plugin orrery image assets and glyph generation inputs.
 
+## Shared Atlas inputs
+
+The Windows hosts import `build/AtlasShared.props` from the exact Core checkout.
+It compiles the shared cache, WPF rendering and standalone planner sources in
+`src/AtlasShared` into each host assembly, retaining internal types and embedded
+resource names for capability checks. Host logging, N.I.N.A. astrometry and
+dock controls remain in the plugin. These sources do not enter the portable
+Core assembly. The cross-platform preview links only `atlas/LunarPhotoTone.cs`.
+The portable catalogue and WAC recipes live beside that file.
+
+These MPL-2.0 sources and data originate in the public unphased-nina-plugin
+revision `0dc29ecebec5d82a7f290b6a979c6c49c5390b3a`. Preserve the source
+notices and catalogue credits. Validate changes by building both Windows hosts
+and the portable preview against the same checkout.
+
 ## Build and test
 
 Use Windows x64, the .NET SDK selected by [global.json](global.json)

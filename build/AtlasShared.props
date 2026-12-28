@@ -1,0 +1,66 @@
+<Project>
+  <!-- Compile the same Windows implementation inside each host. Internal cache
+       types remain discoverable in the host assembly for capability probes. -->
+  <PropertyGroup>
+    <_AtlasShared>$(MSBuildThisFileDirectory)../src/AtlasShared</_AtlasShared>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(_AtlasShared)/atlas/AtlasHeightTile.cs" Link="AtlasShared/atlas/AtlasHeightTile.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/AtlasRasterTrace.cs" Link="AtlasShared/atlas/AtlasRasterTrace.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/AtlasRenderCoordinator.cs" Link="AtlasShared/atlas/AtlasRenderCoordinator.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LolaPolarGrid.cs" Link="AtlasShared/atlas/LolaPolarGrid.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarArchiveCacheBuilder.cs" Link="AtlasShared/atlas/LunarArchiveCacheBuilder.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarArchiveCachePreview.cs" Link="AtlasShared/atlas/LunarArchiveCachePreview.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarArchiveRaster.cs" Link="AtlasShared/atlas/LunarArchiveRaster.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarAtlasAssets.cs" Link="AtlasShared/atlas/LunarAtlasAssets.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarAtlasPrintSurface.cs" Link="AtlasShared/atlas/LunarAtlasPrintSurface.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarAtlasRenderer.cs" Link="AtlasShared/atlas/LunarAtlasRenderer.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarAtlasScene.cs" Link="AtlasShared/atlas/LunarAtlasScene.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarCacheStorage.cs" Link="AtlasShared/atlas/LunarCacheStorage.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarCatalogues.cs" Link="AtlasShared/atlas/LunarCatalogues.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarCraterCatalog.cs" Link="AtlasShared/atlas/LunarCraterCatalog.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarElevation.cs" Link="AtlasShared/atlas/LunarElevation.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarGpuPhoto.cs" Link="AtlasShared/atlas/LunarGpuPhoto.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarGpuPhotoDevice.cs" Link="AtlasShared/atlas/LunarGpuPhotoDevice.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarGpuPhotoSources.cs" Link="AtlasShared/atlas/LunarGpuPhotoSources.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarGpuPhotoTileCache.cs" Link="AtlasShared/atlas/LunarGpuPhotoTileCache.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarGpuRelief.cs" Link="AtlasShared/atlas/LunarGpuRelief.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarImageCache.cs" Link="AtlasShared/atlas/LunarImageCache.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarKaguyaContainers.cs" Link="AtlasShared/atlas/LunarKaguyaContainers.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarKaguyaPhoto.cs" Link="AtlasShared/atlas/LunarKaguyaPhoto.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarLayerRecipe.cs" Link="AtlasShared/atlas/LunarLayerRecipe.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarOverlaySnapshot.cs" Link="AtlasShared/atlas/LunarOverlaySnapshot.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarPhotoArchive.cs" Link="AtlasShared/atlas/LunarPhotoArchive.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarPhotoBlend.cs" Link="AtlasShared/atlas/LunarPhotoBlend.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarPhotoCalibration.cs" Link="AtlasShared/atlas/LunarPhotoCalibration.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarPhotoTone.cs" Link="AtlasShared/atlas/LunarPhotoTone.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarPolarPhoto.cs" Link="AtlasShared/atlas/LunarPolarPhoto.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarPolarTerrain.cs" Link="AtlasShared/atlas/LunarPolarTerrain.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarProjection.cs" Link="AtlasShared/atlas/LunarProjection.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarRasterCache.cs" Link="AtlasShared/atlas/LunarRasterCache.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarRasterDiagnostics.cs" Link="AtlasShared/atlas/LunarRasterDiagnostics.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarRegionalPhoto.cs" Link="AtlasShared/atlas/LunarRegionalPhoto.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarRgb48Tiff.cs" Link="AtlasShared/atlas/LunarRgb48Tiff.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarShadowRelief.cs" Link="AtlasShared/atlas/LunarShadowRelief.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarVectorMap.cs" Link="AtlasShared/atlas/LunarVectorMap.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarViewerRenderer.cs" Link="AtlasShared/atlas/LunarViewerRenderer.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarWacBuildProfile.cs" Link="AtlasShared/atlas/LunarWacBuildProfile.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarWacConverter.cs" Link="AtlasShared/atlas/LunarWacConverter.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarWacInstallation.cs" Link="AtlasShared/atlas/LunarWacInstallation.cs" />
+    <Compile Include="$(_AtlasShared)/atlas/LunarWacPhoto.cs" Link="AtlasShared/atlas/LunarWacPhoto.cs" />
+    <Compile Include="$(_AtlasShared)/ChartPrint.cs" Link="AtlasShared/ChartPrint.cs" />
+    <Compile Include="$(_AtlasShared)/planner/ChartScheme.cs" Link="AtlasShared/planner/ChartScheme.cs" />
+    <Compile Include="$(_AtlasShared)/planner/DeepSkyGlyph.cs" Link="AtlasShared/planner/DeepSkyGlyph.cs" />
+    <Compile Include="$(_AtlasShared)/planner/OverlayEphemeris.cs" Link="AtlasShared/planner/OverlayEphemeris.cs" />
+    <Compile Include="$(_AtlasShared)/planner/PhotorealisticGlyphs.cs" Link="AtlasShared/planner/PhotorealisticGlyphs.cs" />
+    <Compile Include="$(_AtlasShared)/planner/PlanetArtwork.cs" Link="AtlasShared/planner/PlanetArtwork.cs" />
+    <Compile Include="$(_AtlasShared)/planner/PlannerPalette.cs" Link="AtlasShared/planner/PlannerPalette.cs" />
+    <Compile Include="$(_AtlasShared)/planner/StandaloneNightPlanner.cs" Link="AtlasShared/planner/StandaloneNightPlanner.cs" />
+    <Compile Include="$(_AtlasShared)/planner/StandaloneNightPlanner.Samples.cs" Link="AtlasShared/planner/StandaloneNightPlanner.Samples.cs" />
+    <Compile Include="$(_AtlasShared)/PrintOptions.cs" Link="AtlasShared/PrintOptions.cs" />
+    <Compile Include="$(_AtlasShared)/ResizePreview.cs" Link="AtlasShared/ResizePreview.cs" />
+    <EmbeddedResource Include="$(_AtlasShared)/atlas/LunarWacRecipes.json" LogicalName="LunarAtlas.WacRecipes.json" />
+    <EmbeddedResource Include="$(_AtlasShared)/atlas/LunarCatalogues.json" LogicalName="LunarAtlas.Catalogues.json" />
+  </ItemGroup>
+</Project>
