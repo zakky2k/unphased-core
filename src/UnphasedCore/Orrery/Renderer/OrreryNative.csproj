@@ -18,6 +18,10 @@
     <PackageReference Include="Microsoft.ClearScript.V8" Version="7.5.1.1" />
     <PackageReference Include="Microsoft.ClearScript.V8.Native.win-x64" Version="7.5.1.1" />
     <PackageReference Include="SkiaSharp" Version="3.119.1" />
+    <!-- The dock uses Skia's CPU raster surfaces. Select the matching Windows
+         NanoServer binary and suppress the default Win32 native assets. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.1" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp.NativeAssets.NanoServer" Version="3.119.1" />
   </ItemGroup>
   <!-- Native WebGPU bridge and wgpu runtime, built/extracted by build/Build-NativeOrrery.ps1.
        BridgeRoot points at that build's work directory; omitted when building without it. -->

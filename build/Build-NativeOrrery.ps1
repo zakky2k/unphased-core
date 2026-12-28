@@ -13,6 +13,13 @@ $renderer = Join-Path $work 'renderer'
 & dotnet publish $project -c Release --no-self-contained -p:WEBGPU=true "-p:BridgeRoot=$work/" -o $renderer -v:q
 if ($LASTEXITCODE) { throw 'Failed to build the private Orrery renderer.' }
 
+# Both native packages provide the same filename. Verify the actual publish
+# output so NuGet resolution changes cannot silently restore the Win32 binary.
+if ((Get-FileHash -LiteralPath "$renderer/libSkiaSharp.dll" -Algorithm SHA256).Hash -ne
+    '976CF9987A20CB787E86DD168F35189D87AC2A33AC5F73E6745A133347709947') {
+    throw 'Expected SkiaSharp.NativeAssets.NanoServer 3.119.1 for win-x64.'
+}
+
 # Resolve notices from the same package root and versions as the restored renderer.
 $packages = (& dotnet msbuild $project -getProperty:NuGetPackageRoot -p:WEBGPU=true).Trim()
 if ($LASTEXITCODE -or !$packages) { throw 'Unable to locate the restored packages.' }
@@ -21,8 +28,8 @@ $licenses = [ordered]@{
     'wgpu-py 0.33.0' = "$work/deps/wgpu-0.33.0.dist-info/licenses/LICENSE"
     'ClearScript 7.5.1.1' = "$packages/microsoft.clearscript.core/7.5.1.1/License.txt"
     'SkiaSharp 3.119.1' = "$packages/skiasharp/3.119.1/LICENSE.txt"
-    'SkiaSharp native' = "$packages/skiasharp.nativeassets.win32/3.119.1/LICENSE.txt"
-    'SkiaSharp third parties' = "$packages/skiasharp.nativeassets.win32/3.119.1/THIRD-PARTY-NOTICES.txt"
+    'SkiaSharp.NativeAssets.NanoServer 3.119.1' = "$packages/skiasharp.nativeassets.nanoserver/3.119.1/LICENSE.txt"
+    'SkiaSharp third parties' = "$packages/skiasharp.nativeassets.nanoserver/3.119.1/THIRD-PARTY-NOTICES.txt"
     'Newtonsoft.Json 13.0.3' = "$packages/newtonsoft.json/13.0.3/LICENSE.md"
 }
 foreach ($name in 'LICENSE', 'LICENSE.v8', 'LICENSE.strongtalk', 'LICENSE.fdlibm') {
@@ -47,7 +54,7 @@ src/UnphasedCore/Orrery), released under the project's MPL-2.0 licence.
 
 Redistributed third-party components (full licence texts follow, resolved
 from the same package root and versions as the restored renderer):
-wgpu-native 29.0.1.1 (MIT, via the wgpu-py 0.33.0 wheel), ClearScript 7.5.1.1
+wgpu-native 29.0.1.1 (MIT, Vulkan-only build from source, wgpu-py 0.33.0 headers), ClearScript 7.5.1.1
 (MIT), V8 (BSD-3-class licences), SkiaSharp 3.119.1 (MIT), Newtonsoft.Json
 13.0.3 (MIT).
 

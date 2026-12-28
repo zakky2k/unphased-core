@@ -15,7 +15,7 @@ $stamp = "$work/build.sha256"
 
 # Check the actual contents on every build, including the native outputs.
 # A changed checkout or damaged payload requires a new verified build.
-$inputs = (Get-FileHash -LiteralPath $source,$restore,$licence,$PSCommandPath).Hash
+$inputs = (Get-FileHash -LiteralPath $source,$restore,"$PSScriptRoot/Restore-VulkanRuntime.ps1",$licence,$PSCommandPath).Hash
 if (!$Rebuild -and (Test-Path -LiteralPath $stamp) -and (Test-Path -LiteralPath $bridge) -and
     (Test-Path -LiteralPath $runtime) -and (Test-Path -LiteralPath $notices)) {
     $expected = $inputs + (Get-FileHash -LiteralPath $bridge,$runtime,$notices).Hash
@@ -23,23 +23,35 @@ if (!$Rebuild -and (Test-Path -LiteralPath $stamp) -and (Test-Path -LiteralPath 
 }
 
 & $restore -WorkDirectory $work
+# Vulkan API declarations for the adapter budget query. No Vulkan loader
+# or SDK binaries are redistributed. Offline restores use the wheel folder.
+$version = '1.3.296'
+$inputsPath = if ($env:ATLAS_ORRERY_WHEELS) { $env:ATLAS_ORRERY_WHEELS } else { "$work/wheels" }
+$archive = Join-Path $inputsPath "Vulkan-Headers-$version.zip"
+if (!(Test-Path -LiteralPath $archive) -and !$env:ATLAS_ORRERY_WHEELS) {
+    Invoke-WebRequest "https://codeload.github.com/KhronosGroup/Vulkan-Headers/zip/refs/tags/v$version" -OutFile $archive
+}
+if ((Get-FileHash -LiteralPath $archive).Hash -ne '45A8C99F867A686B85BBB6FA460DAD41840ECFA1CA111A29F044387F47308DCE') {
+    throw 'Unexpected Vulkan headers'
+}
+[IO.Compression.ZipFile]::ExtractToDirectory($archive,"$work/deps",$true)
+$vulkan = "$work/deps/Vulkan-Headers-$version"
 $headers = "$work/deps/wgpu/resources"
 $zig = "$work/deps/ziglang/zig.exe"
 $library = "$headers/wgpu_native-release.dll"
-if ((Get-FileHash -LiteralPath $library).Hash -ne '5E26249C40DCDAC43F5ADCA3195FCF40E4EC6C67472B38510165F411FCC198E7') {
-    throw 'Unexpected wgpu-native runtime'
-}
 $exports = [regex]::Matches((Get-Content -LiteralPath $source -Raw),'\bwgpu[A-Z]\w+(?=\()').Value | Sort-Object -Unique
 @('LIBRARY wgpu_native-release.dll','EXPORTS') + $exports | Set-Content -LiteralPath "$work/wgpu.def" -Encoding ascii
 & $zig dlltool -m i386:x86-64 -d "$work/wgpu.def" -l "$work/wgpu.lib"
 if ($LASTEXITCODE) { throw 'Failed to build wgpu import library' }
-& $zig cc -target x86_64-windows-gnu -O2 -s -shared -I $headers $source "$work/wgpu.lib" -ldxgi -ldxguid -o "$work/UnphasedTerrain.dll"
+& $zig cc -target x86_64-windows-gnu -O2 -s -shared -I $headers -I "$vulkan/include" $source "$work/wgpu.lib" -o "$work/UnphasedTerrain.dll"
 if ($LASTEXITCODE) { throw 'Failed to build Vulkan terrain bridge' }
 Copy-Item -LiteralPath "$work/UnphasedTerrain.dll" -Destination $bridge -Force
 Copy-Item -LiteralPath $library -Destination $runtime -Force
 $text = @(
     'UnphasedTerrain.dll is built from UnphasedCore/Terrain/terrain.c under MPL-2.0.'
-    'wgpu-native 29.0.1.1 via wgpu-py 0.33.0'
+    "Khronos Vulkan-Headers $version. Copyright 2015-2024 The Khronos Group Inc."
+    Get-Content -LiteralPath "$vulkan/LICENSES/Apache-2.0.txt" -Raw
+    'wgpu-native 29.0.1.1 (Vulkan and WGSL, built from source). Headers from wgpu-py 0.33.0.'
     Get-Content -LiteralPath $licence -Raw
     Get-Content -LiteralPath "$work/deps/wgpu-0.33.0.dist-info/licenses/LICENSE" -Raw
 )

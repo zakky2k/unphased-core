@@ -65,8 +65,18 @@ the application and downstream build and publish outputs.
 PowerShell 7 runs `build/Build-VulkanTerrain.ps1 -Output <directory>`.
 It shares the native Orrery build's pinned wgpu-py 0.33.0 and Zig 0.14.1
 Windows x64 wheels. Python with pip downloads missing wheels without
-installing them. For offline builds set `ATLAS_ORRERY_WHEELS` to a directory
-containing both wheels. The restore script checks archive hashes before
+installing them. The wheel provides the C headers. The Windows runtime
+comes from pinned wgpu-native sources with the Vulkan backend and WGSL.
+The restore step disables the upstream Windows HAL default and checks the
+finished DLL digest before staging. The first online build downloads a private
+Rust toolchain, libclang and assembler under LocalAppData/Unphased/Native.
+Use PowerShell 7 and a current Windows tar.exe with zstd support. Reuse
+the verified DLL for both bridges. For offline builds set
+`ATLAS_ORRERY_WHEELS` to a directory containing both wheels,
+`Vulkan-Headers-1.3.296.zip` and the verified `wgpu_native-release.dll`.
+The Orrery uses SkiaSharp.NativeAssets.NanoServer 3.119.1 for CPU
+rasterisation. Windows supplies fonts, presentation and the Vulkan driver.
+The restore script checks archive hashes before
 extraction. The terrain build keeps its inputs beside the output directory
 and checks source, tool script, licence and output hashes before reusing a
 build. Pass `-Rebuild` for a fresh compilation.
@@ -101,7 +111,7 @@ Both session types try a discrete Vulkan adapter first and then an
 integrated adapter if the first is unavailable. Set
 `UNPHASED_TERRAIN_ADAPTER` to `discrete` or `integrated` to require one
 hardware class. An invalid preference disables acceleration.
-DXGI supplies memory telemetry only. Ambiguous devices, more than 512 MiB of
+Vulkan VK_EXT_memory_budget supplies local heap telemetry. The bridge counts its own resident allocations as a lower bound and also checks system headroom on integrated devices. Ambiguous devices, more than 512 MiB of
 terrain, more than nine million output pixels or allocations exceeding 75%
 of the current local budget with a 128 MiB reserve cause the host to fall
 back to CPU. Device errors invalidate the session.

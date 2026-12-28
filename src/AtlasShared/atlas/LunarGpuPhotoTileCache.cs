@@ -38,12 +38,12 @@ internal sealed class LunarGpuPhotoTileCache(VulkanTerrain.PhotoSession session,
 
     internal static int BudgetSlots(ulong dedicated, ulong budget, ulong usage, int allocated) {
         // Re-add this cache's own allocations when finding room for the entire cache.
-        // DXGI's remaining process budget then accounts for terrain and WPF as other usage.
+        // Vulkan telemetry includes a floor for all live photo and terrain buffers.
         ulong otherUsage = usage - Math.Min(usage, (ulong)allocated * BytesPerTile);
         ulong localLimit = Math.Min(dedicated, budget);
         ulong room = localLimit - Math.Min(localLimit, otherUsage);
         // On roomier cards, lend more of the usable budget to retained source tiles.
-        // Keep enough room for projected textures, the compositor, and shifting DXGI budgets.
+        // Keep enough room for projected textures, the compositor, and changing heap budgets.
         const ulong gib = 1UL << 30;
         ulong reserve = dedicated >= 8 * gib && room >= 4 * gib
             ? Math.Max(768UL * BytesPerTile, room / 20 * 3) : room - room / 4 * 3;

@@ -110,14 +110,12 @@ static WGPURenderPipeline pipeline(Context *c,int kind,const char *code) {
 API Context *openGpu(int lowPower,const char *globe,const char *ship,char *name) {
     Context *c=calloc(1,sizeof(Context));
     if(!c) return NULL;
-    // Isolated experiment. Preserve the unmodified all-backend control.
     WGPUInstanceExtras extras={0};
     extras.chain.sType=(WGPUSType)WGPUSType_InstanceExtras;
     extras.backends=WGPUInstanceBackend_Vulkan;
     WGPUInstanceDescriptor instance=WGPU_INSTANCE_DESCRIPTOR_INIT;
     instance.nextInChain=&extras.chain;
-    const char *single=getenv("ORRERY_SINGLE_BACKEND");
-    c->instance=wgpuCreateInstance(single && !strcmp(single,"1") ? &instance : NULL);
+    c->instance=wgpuCreateInstance(&instance);
     if(!c->instance) goto fail;
     WGPURequestAdapterOptions opt=WGPU_REQUEST_ADAPTER_OPTIONS_INIT;
     opt.backendType=WGPUBackendType_Vulkan;

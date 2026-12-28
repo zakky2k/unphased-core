@@ -50,7 +50,7 @@ Native renderer (Orrery) components — bundled in renderer/
 The Windows terrain and photo bridge UnphasedTerrain.dll is built from
 src/UnphasedCore/Terrain/terrain.c under MPL-2.0. It uses the same wgpu-native
 runtime described below. The application distributes the wgpu-native and
-wgpu-py licences in Terrain-NOTICES.txt. Zig 0.14.1 is a build tool only.
+wgpu-py licences in Terrain-NOTICES.txt. Build-only dependencies include Zig 0.14.1, Rust 1.95.0, GNU binutils, libclang and Khronos Vulkan-Headers 1.3.296 (Apache-2.0).
 
 The native Orrery renderer and its bridge ship with the plugin. Their own source — atlas_gpu.dll
 built from src/UnphasedCore/Orrery/Renderer/Native/bridge.c, and Unphased.Orrery.dll built from the
@@ -60,15 +60,16 @@ licence. The
 redistributed third-party components are:
 
 - wgpu_native-release.dll — wgpu-native 29.0.1.1 (commit
-  6aed50955d934ac36049ba8d002034841633ae02), MIT licence, redistributed via the wgpu-py 0.33.0
+  6aed50955d934ac36049ba8d002034841633ae02), MIT licence, built from source with Vulkan and WGSL. API headers from the wgpu-py 0.33.0
   wheel (MIT). Full text in the package's renderer/NOTICES.txt (generated at build time) and in
   build/vendor/wgpu-native-LICENSE.txt in the source repository.
 - ClearScript 7.5.1.1 (ClearScript.Core.dll, ClearScript.V8.dll, ClearScript.V8.ICUData.dll,
   ClearScriptV8.win-x64.dll) — MIT licence.
 - V8 — bundled inside ClearScriptV8.win-x64.dll; BSD-3-class licences (LICENSE, LICENSE.v8,
   LICENSE.strongtalk, LICENSE.fdlibm), shipped in renderer/NOTICES.txt.
-- SkiaSharp 3.119.1 (SkiaSharp.dll, libSkiaSharp.dll) — MIT licence, including its native asset
-  third-party notices.
+- SkiaSharp and SkiaSharp.NativeAssets.NanoServer 3.119.1 (SkiaSharp.dll, libSkiaSharp.dll)
+  — MIT licence. The win-x64 CPU raster library and third-party notices come from the
+  official NanoServer NuGet package.
 - Newtonsoft.Json.dll — Newtonsoft.Json 13.0.3, MIT licence. A transitive dependency of
   ClearScript.V8 required for engine initialisation. Unphased Nights does not use ClearScript's
   optional Newtonsoft-backed JSON enhancements. Removal of the assembly causes a verified

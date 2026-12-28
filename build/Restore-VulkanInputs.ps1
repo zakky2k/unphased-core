@@ -26,3 +26,5 @@ foreach ($file in $wheels.Keys) {
     if ((Get-FileHash -LiteralPath $path).Hash -ne $wheels[$file]) { throw "Unexpected native input $file" }
     [IO.Compression.ZipFile]::ExtractToDirectory($path, "$work/deps", $true)
 }
+& pwsh -NoProfile -File "$PSScriptRoot/Restore-VulkanRuntime.ps1" -WorkDirectory $work
+if ($LASTEXITCODE) { throw 'Vulkan runtime verification failed' }

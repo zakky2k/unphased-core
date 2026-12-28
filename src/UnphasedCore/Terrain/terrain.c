@@ -10,32 +10,112 @@
 #else
 #define API __attribute__((visibility("default")))
 #endif
-#define COBJMACROS
-#include <dxgi1_4.h>
+// WebGPU exposes the PCI ID and adapter class but no Vulkan handle. Query the
+// process heap budget from the system loader and reject ambiguous matches.
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#define VK_NO_PROTOTYPES
+#include <vulkan/vulkan_core.h>
 
-// Until the Vulkan adapter exposes a LUID, reject ambiguous vendor/device pairs.
-static IDXGIAdapter3 *budgetAdapter(UINT vendor, UINT device) {
-    IDXGIFactory1 *factory = NULL;
-    IDXGIAdapter3 *match = NULL;
-    if (FAILED(CreateDXGIFactory1(&IID_IDXGIFactory1, (void**)&factory))) return NULL;
-    for (UINT i = 0;; i++) {
-        IDXGIAdapter1 *adapter = NULL;
-        HRESULT hr = IDXGIFactory1_EnumAdapters1(factory, i, &adapter);
-        if (hr == DXGI_ERROR_NOT_FOUND) break;
-        if (FAILED(hr)) goto fail;
-        DXGI_ADAPTER_DESC1 desc;
-        hr = IDXGIAdapter1_GetDesc1(adapter, &desc);
-        if (SUCCEEDED(hr) && desc.VendorId == vendor && desc.DeviceId == device)
-            hr = match ? E_FAIL : IDXGIAdapter1_QueryInterface(adapter, &IID_IDXGIAdapter3, (void**)&match);
-        IDXGIAdapter1_Release(adapter);
-        if (FAILED(hr)) goto fail;
+// Some integrated drivers report zero process usage from an independent
+// Vulkan instance. Keep an allocation floor across terrain and photo sessions.
+// Conservatively combine all devices of each requested hardware class.
+static _Atomic(uint64_t) resident[2];
+
+typedef struct {
+    int integrated;
+    uint64_t held;
+    HMODULE loader;
+    VkInstance instance;
+    VkPhysicalDevice gpu;
+    PFN_vkDestroyInstance destroy;
+    PFN_vkGetPhysicalDeviceMemoryProperties2 query;
+} Memory;
+
+static int supportsBudget(PFN_vkEnumerateDeviceExtensionProperties list, VkPhysicalDevice gpu) {
+    uint32_t count=0;
+    if(list(gpu,NULL,&count,NULL)!=VK_SUCCESS || !count) return 0;
+    VkExtensionProperties *extensions=calloc(count,sizeof(*extensions));
+    if(!extensions) return 0;
+    int supported=0;
+    if(list(gpu,NULL,&count,extensions)==VK_SUCCESS)
+        for(uint32_t i=0;i<count;i++)
+            if(!strcmp(extensions[i].extensionName,VK_EXT_MEMORY_BUDGET_EXTENSION_NAME)) supported=1;
+    free(extensions);
+    return supported;
+}
+
+static int budgetAdapter(Memory *m,uint32_t vendor,uint32_t device,int lowPower) {
+    m->integrated=!!lowPower;
+    m->loader=LoadLibraryExW(L"vulkan-1.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if(!m->loader) return 0;
+    #define LOAD_VK(name) (PFN_##name)GetProcAddress(m->loader,#name)
+    PFN_vkCreateInstance create=LOAD_VK(vkCreateInstance);
+    PFN_vkEnumeratePhysicalDevices enumerate=LOAD_VK(vkEnumeratePhysicalDevices);
+    PFN_vkGetPhysicalDeviceProperties properties=LOAD_VK(vkGetPhysicalDeviceProperties);
+    PFN_vkEnumerateDeviceExtensionProperties list=LOAD_VK(vkEnumerateDeviceExtensionProperties);
+    m->destroy=LOAD_VK(vkDestroyInstance);
+    m->query=LOAD_VK(vkGetPhysicalDeviceMemoryProperties2);
+    #undef LOAD_VK
+    if(!create || !enumerate || !properties || !list || !m->destroy || !m->query) return 0;
+    VkApplicationInfo app={.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO,.apiVersion=VK_API_VERSION_1_1};
+    VkInstanceCreateInfo desc={.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,.pApplicationInfo=&app};
+    VkInstance instance;
+    if(create(&desc,NULL,&instance)!=VK_SUCCESS) return 0;
+    m->instance=instance;
+    uint32_t count=0;
+    if(enumerate(instance,&count,NULL)!=VK_SUCCESS || !count) return 0;
+    VkPhysicalDevice *devices=calloc(count,sizeof(*devices));
+    if(!devices) return 0;
+    VkPhysicalDeviceType type=lowPower?VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+    if(enumerate(instance,&count,devices)==VK_SUCCESS)
+        for(uint32_t i=0;i<count;i++) {
+            VkPhysicalDeviceProperties props;
+            properties(devices[i],&props);
+            if(props.vendorID!=vendor || props.deviceID!=device) continue;
+            if(m->gpu || props.deviceType!=type) { m->gpu=NULL; break; }
+            m->gpu=devices[i];
+        }
+    free(devices);
+    return m->gpu && supportsBudget(list,m->gpu);
+}
+
+// Never pool budgets. Select the local heap used for GPU-only buffer storage,
+// ignoring small host-mappable apertures on adapters with separate heaps.
+static int memoryBudget(Memory *m,uint64_t *budget,uint64_t *usage) {
+    VkPhysicalDeviceMemoryBudgetPropertiesEXT info={
+        .sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT};
+    VkPhysicalDeviceMemoryProperties2 result={
+        .sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2,.pNext=&info};
+    m->query(m->gpu,&result);
+    VkPhysicalDeviceMemoryProperties *p=&result.memoryProperties;
+    uint32_t heap=UINT32_MAX,local=0,count=0;
+    for(uint32_t i=0;i<p->memoryHeapCount;i++) {
+        if(!(p->memoryHeaps[i].flags&VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)) continue;
+        local=i;
+        count++;
+        for(uint32_t j=0;j<p->memoryTypeCount;j++) {
+            VkMemoryType t=p->memoryTypes[j];
+            if(t.heapIndex!=i || !(t.propertyFlags&VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) ||
+               (t.propertyFlags&VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)) continue;
+            if(heap!=UINT32_MAX) return 0;
+            heap=i;
+            break;
+        }
     }
-    IDXGIFactory1_Release(factory);
-    return match;
-fail:
-    if (match) IDXGIAdapter3_Release(match);
-    IDXGIFactory1_Release(factory);
-    return NULL;
+    if(count==1) heap=local;
+    if(heap==UINT32_MAX || !info.heapBudget[heap] || info.heapBudget[heap]>p->memoryHeaps[heap].size) return 0;
+    *budget=info.heapBudget[heap];
+    uint64_t floor=atomic_load(&resident[m->integrated]);
+    *usage=info.heapUsage[heap]>floor?info.heapUsage[heap]:floor;
+    if(m->integrated) {
+        MEMORYSTATUSEX host={.dwLength=sizeof(host)};
+        if(!GlobalMemoryStatusEx(&host)) return 0;
+        uint64_t room=host.ullAvailPhys<host.ullAvailPageFile?host.ullAvailPhys:host.ullAvailPageFile;
+        if(*usage<*budget && *budget-*usage>room) *budget=*usage+room;
+    }
+    return 1;
 }
 
 typedef struct {
@@ -47,17 +127,17 @@ typedef struct {
     WGPUComputePipeline pipes[2];
     WGPUBuffer grid[3],params[4],out,tmp,staging;
     size_t sizes[3],capacity,gridBytes;
-    IDXGIAdapter3 *memory;
+    Memory memory;
     int lunar;
     WGPUBuffer banks[33], feedback;
     uint32_t vendor;
     atomic_int failed,mapped;
 } Context;
 static int fits(Context *c, size_t extra) {
-    DXGI_QUERY_VIDEO_MEMORY_INFO info;
-    if (!c->memory || FAILED(IDXGIAdapter3_QueryVideoMemoryInfo(c->memory, 0,
-            DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info))) return 0;
-    return info.CurrentUsage + extra + (128ull << 20) <= info.Budget - info.Budget / 4;
+    uint64_t budget,usage;
+    if(!memoryBudget(&c->memory,&budget,&usage)) return 0;
+    uint64_t limit=budget-budget/4;
+    return usage<=limit && extra<=limit-usage && limit-usage-extra>=(128ull<<20);
 }
 
 static void adapterReady(WGPURequestAdapterStatus status,WGPUAdapter a,WGPUStringView msg,void *user,void *unused) {
@@ -81,12 +161,30 @@ static void mapped(WGPUMapAsyncStatus status,WGPUStringView msg,void *user,void 
 static WGPUBuffer buffer(Context *c,size_t n,WGPUBufferUsage use) {
     WGPUBufferDescriptor desc=WGPU_BUFFER_DESCRIPTOR_INIT;
     desc.size=n; desc.usage=use;
-    return wgpuDeviceCreateBuffer(c->device,&desc);
+    // Reserve before allocating so concurrent sessions see pending growth.
+    atomic_fetch_add(&resident[c->memory.integrated],n);
+    WGPUBuffer b=fits(c,0)?wgpuDeviceCreateBuffer(c->device,&desc):NULL;
+    if(!b || c->failed) {
+        if(b) wgpuBufferRelease(b);
+        atomic_fetch_sub(&resident[c->memory.integrated],n);
+        return NULL;
+    }
+    c->memory.held+=n;
+    return b;
+}
+
+static void releaseBuffer(Context *c,WGPUBuffer b) {
+    if(!b) return;
+    uint64_t n=wgpuBufferGetSize(b);
+    wgpuBufferRelease(b);
+    c->memory.held-=n;
+    atomic_fetch_sub(&resident[c->memory.integrated],n);
 }
 
 API void closeTerrain(Context *c){
     if (!c) return;
-    if(c->memory) IDXGIAdapter3_Release(c->memory);
+    if(c->memory.instance) c->memory.destroy(c->memory.instance,NULL);
+    if(c->memory.loader) FreeLibrary(c->memory.loader);
     for(int i=0;i<2;i++)if(c->pipes[i])wgpuComputePipelineRelease(c->pipes[i]);
     for(int i=0;i<3;i++)if(c->grid[i])wgpuBufferRelease(c->grid[i]);
     for(int i=0;i<4;i++)if(c->params[i])wgpuBufferRelease(c->params[i]);
@@ -99,6 +197,7 @@ API void closeTerrain(Context *c){
     if(c->device) { wgpuDevicePoll(c->device,1,NULL); wgpuDeviceRelease(c->device); }
     if(c->adapter) wgpuAdapterRelease(c->adapter);
     if(c->instance) wgpuInstanceRelease(c->instance);
+    atomic_fetch_sub(&resident[c->memory.integrated],c->memory.held);
     free(c);
 }
 
@@ -131,7 +230,7 @@ API Context *openTerrain(int lowPower,int lunar,size_t bytes,const char* code,ch
 
     int match=info.backendType==opt.backendType && info.adapterType==(lowPower?WGPUAdapterType_IntegratedGPU:WGPUAdapterType_DiscreteGPU);
     c->vendor=info.vendorID;
-    if(match) c->memory=budgetAdapter(info.vendorID,info.deviceID);
+    if(match) match=budgetAdapter(&c->memory,info.vendorID,info.deviceID,lowPower);
     wgpuAdapterInfoFreeMembers(info);
     if(!match || !fits(c,bytes))goto fail;
     WGPUDeviceDescriptor req=WGPU_DEVICE_DESCRIPTOR_INIT;
@@ -218,9 +317,10 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
     size_t capacity=(pixels+3)&~(size_t)3;
     if (!fits(c,capacity>c->capacity?capacity*12:0)) return 0;
     if(c->capacity<capacity){
-        if(c->out)wgpuBufferRelease(c->out);
-        if(c->tmp)wgpuBufferRelease(c->tmp);
-        if(c->staging)wgpuBufferRelease(c->staging);
+        releaseBuffer(c,c->out);
+        releaseBuffer(c,c->tmp);
+        releaseBuffer(c,c->staging);
+        c->capacity=0;
         c->out=buffer(c,capacity*4,WGPUBufferUsage_Storage|WGPUBufferUsage_CopySrc|WGPUBufferUsage_CopyDst);
         c->tmp=buffer(c,capacity*4,WGPUBufferUsage_Storage);
         c->staging=buffer(c,capacity*4,WGPUBufferUsage_MapRead|WGPUBufferUsage_CopyDst);
@@ -291,19 +391,14 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
 API uint32_t photoVendor(Context *c) { return c->vendor; }
 
 API int photoBudget(Context *c, uint64_t *budget, uint64_t *usage) {
-    DXGI_QUERY_VIDEO_MEMORY_INFO info;
-    if (!c || c->lunar!=2 || c->failed ||
-        FAILED(IDXGIAdapter3_QueryVideoMemoryInfo(c->memory,0,DXGI_MEMORY_SEGMENT_GROUP_LOCAL,&info))) return 0;
-    *budget=info.Budget;
-    *usage=info.CurrentUsage;
-    return 1;
+    return c && c->lunar==2 && !c->failed && budget && usage && memoryBudget(&c->memory,budget,usage);
 }
 
 API int photoBank(Context *c, unsigned id, unsigned count) {
     if (!c || c->lunar!=2 || id>32 || count>512) return 0;
     if (id) {
         if (count) return 0;
-        if (c->banks[id]) wgpuBufferRelease(c->banks[id]);
+        releaseBuffer(c,c->banks[id]);
         c->banks[id]=NULL;
         return 1;
     }
@@ -341,7 +436,7 @@ API int photoTile(Context *c,unsigned dst,unsigned at,unsigned src,unsigned from
 static int reservePhoto(Context *c,WGPUBuffer *b,size_t n,WGPUBufferUsage usage) {
     if (*b && wgpuBufferGetSize(*b)>=n) return 1;
     if (!fits(c,n)) return 0;
-    if (*b) wgpuBufferRelease(*b);
+    releaseBuffer(c,*b);
     *b=buffer(c,n,usage);
     return *b && !c->failed;
 }
