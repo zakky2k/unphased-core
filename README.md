@@ -84,6 +84,12 @@ extraction. The terrain build keeps its inputs beside the output directory
 and checks source, tool script, licence and output hashes before reusing a
 build. Pass `-Rebuild` for a fresh compilation.
 
+Run `./tests/Test-VulkanBudget.ps1 -Output <directory>` with the same
+build output. The fixture compiles the production terrain code with
+simulated Vulkan, system memory and buffer responses. It checks adapter
+selection, heap limits, reserve boundaries and allocation accounting.
+Use `tests/check_vulkan_budget.py` separately to exercise real hardware.
+
 Build the ABI 4 bridge and managed assembly together. The native bridge
 uses separate uniform buffers for coarse and refinement passes on a
 single compiled shadow pipeline. Both sessions reject older bridges.
