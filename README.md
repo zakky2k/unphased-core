@@ -67,6 +67,9 @@ It shares the native Orrery build's pinned wgpu-py 0.33.0 and Zig 0.14.1
 Windows x64 wheels. Python with pip downloads missing wheels without
 installing them. The wheel provides the C headers. The Windows runtime
 comes from pinned wgpu-native sources with the Vulkan backend and WGSL.
+The Windows build routes queue submission and device polling errors to
+the existing WebGPU callbacks. Both bridges discard incomplete frames on
+device loss, allowing their callers to render on CPU and reopen the device.
 The restore step disables the upstream Windows HAL default and checks the
 finished DLL digest before staging. The first online build downloads a private
 Rust toolchain, libclang and assembler under LocalAppData/Unphased/Native.

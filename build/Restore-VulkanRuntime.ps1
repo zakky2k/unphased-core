@@ -4,7 +4,7 @@
 param([Parameter(Mandatory)][string]$WorkDirectory)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$runtimeSha256 = '5BA79C6B3B0A963CEC92B5DFE48619EF7F85008E34D35DC7DB8AE3301AD8B6B9'
+$runtimeSha256 = '4D4A3D678AA9C2A021EC1B79686A2B707C15A82045B5AA40A3BFD8D61D0D887A'
 $name = 'wgpu_native-release.dll'
 $target = Join-Path $WorkDirectory "deps/wgpu/resources/$name"
 $cache = Join-Path $env:LOCALAPPDATA "Unphased/Native/$($runtimeSha256.Substring(0,16))"
@@ -40,6 +40,19 @@ function New-VulkanRuntime {
     $patched = $text.Replace('["dx12", "renderdoc"]','["renderdoc"]')
     if ($text -ceq $patched) { throw 'Unexpected Windows HAL configuration' }
     Set-Content -LiteralPath $manifest -Value $patched -NoNewline -Encoding utf8
+
+    # The upstream C ABI aborts the entire host on submit/poll failure.
+    # Route errors through the same device callbacks as queue writes, including
+    # loss after command recording but before the driver accepts a submission.
+    $lib = "$source/src/lib.rs"
+    Assert-Digest $lib '8A9F63F022059975FCED8E463474B08B96F05EEA4200F929ACFAF61BF0D503C8'
+    $code = [IO.File]::ReadAllText($lib)
+    $code = $code.Replace('handle_error_fatal(cause.1, "wgpuQueueSubmit");',
+        'handle_error(&queue.as_ref().unwrap().error_sink, cause.1, None, "wgpuQueueSubmit");')
+    $code = $code.Replace('handle_error_fatal(cause, "wgpuDevicePoll");',
+        'handle_error(&device.as_ref().unwrap().error_sink, cause, None, "wgpuDevicePoll"); false')
+    [IO.File]::WriteAllText($lib, $code)
+    Assert-Digest $lib '554D1C6456604A533A1A766ACFBDCA4F2123A6FD36381350F31FEBE5906734B1'
 
     # Private toolchain, no global Rust installation or changes to the user PATH.
     $env:CARGO_HOME = "$PWD/cargo"

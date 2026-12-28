@@ -38,6 +38,17 @@ def check(args):
     tile = bind(terrain, "photoTile", integer, ptr, integer, integer, integer, integer, ptr)
     photo = b"\n".join((SOURCE / f"Terrain/{part}.wgsl").read_bytes() for part in ("Angles", "Photo"))
 
+    # Both private bridge contexts start with instance, adapter, device and queue.
+    # Destroy only a session created in this process. A failure reported first
+    # inside queue submission must reach the callback without aborting the host.
+    def lose(ctx, bridge, submit=False):
+        runtime = c.CDLL(str(bridge.resolve().with_name("wgpu_native-release.dll")))
+        instance, _, device, queue = (ptr * 4).from_address(ctx)
+        bind(runtime, "wgpuDeviceDestroy", None, ptr)(device)
+        bind(runtime, "wgpuInstanceProcessEvents", None, ptr)(instance)
+        if submit:
+            bind(runtime, "wgpuQueueSubmit", None, ptr, c.c_size_t, ptr)(queue, 0, None)
+
     def verify():
         label = name.value.decode()
         print(label)
@@ -77,6 +88,9 @@ def check(args):
                 require(bank(ctx, index, 0), "Cannot release bank")
                 require(not tile(ctx, index, 0, 0, 0, pixels), "Released bank still writable")
             snapshot(first)
+        lose(first, args.terrain, submit=True)
+        require(not bank(first, 0, 1), "Lost device accepted an allocation")
+        snapshot(second)
 
     if args.orrery:
         renderer = c.CDLL(str(args.orrery.resolve(strict=True)))
@@ -93,6 +107,9 @@ def check(args):
             pixels = c.create_string_buffer(b"\xff" * 4096)
             require(begin(ctx, 32, 0) and read(ctx, 32, pixels), "Orrery readback failed")
             require(not any(pixels.raw), "Unexpected clear colour")
+            require(begin(ctx, 32, 0), "Cannot start recovery probe")
+            lose(ctx, args.orrery)
+            require(not read(ctx, 32, pixels), "Lost device returned a frame")
         finally:
             finish(ctx)
 

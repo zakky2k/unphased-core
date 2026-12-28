@@ -42,6 +42,9 @@ static void error(WGPUDevice const *d,WGPUErrorType type,WGPUStringView msg,void
     ((Context*)user)->failed=1;
     fprintf(stderr,"WebGPU error: %.*s\n",(int)msg.length,msg.data);
 }
+static void lost(WGPUDevice const *d,WGPUDeviceLostReason reason,WGPUStringView msg,void *user,void *unused) {
+    ((Context*)user)->failed=1;
+}
 static void mapped(WGPUMapAsyncStatus status,WGPUStringView msg,void *user,void *unused) {
     ((Context*)user)->mapped=status==WGPUMapAsyncStatus_Success ? 1 : -1;
 }
@@ -132,6 +135,9 @@ API Context *openGpu(int lowPower,const char *globe,const char *ship,char *name)
     wgpuAdapterInfoFreeMembers(info);
     if(!match) goto fail;
     WGPUDeviceDescriptor req=WGPU_DEVICE_DESCRIPTOR_INIT;
+    req.deviceLostCallbackInfo.callback=lost;
+    req.deviceLostCallbackInfo.mode=WGPUCallbackMode_AllowProcessEvents;
+    req.deviceLostCallbackInfo.userdata1=c;
     req.uncapturedErrorCallbackInfo.callback=error; req.uncapturedErrorCallbackInfo.userdata1=c;
     WGPURequestDeviceCallbackInfo dc=WGPU_REQUEST_DEVICE_CALLBACK_INFO_INIT;
     dc.mode=WGPUCallbackMode_AllowSpontaneous; dc.callback=deviceReady; dc.userdata1=c;
@@ -205,7 +211,9 @@ API int beginGpu(Context *c,int size,int ship) {
     return 1;
 }
 API void drawGpu(Context *c,Mesh *m,const float *params) {
+    if(c->failed) return;
     wgpuQueueWriteBuffer(c->queue,m->params,0,params,160);
+    if(c->failed) return;
     wgpuRenderPassEncoderSetPipeline(c->pass,c->pipes[m->pipeline]);
     wgpuRenderPassEncoderSetBindGroup(c->pass,0,m->group,0,NULL);
     if(m->vertices) wgpuRenderPassEncoderSetVertexBuffer(c->pass,0,m->vertices,0,WGPU_WHOLE_SIZE);
@@ -220,9 +228,11 @@ API int readGpu(Context *c,int size,unsigned char *out) {
     dst.buffer=c->staging; dst.layout.bytesPerRow=stride;
     WGPUExtent3D extent={size,size,1};
     wgpuCommandEncoderCopyTextureToBuffer(c->encoder,&src,&dst,&extent);
-    WGPUCommandBuffer cmd=wgpuCommandEncoderFinish(c->encoder,NULL);
+    WGPUCommandBuffer cmd=c->failed?NULL:wgpuCommandEncoderFinish(c->encoder,NULL);
     wgpuCommandEncoderRelease(c->encoder); c->encoder=NULL;
-    wgpuQueueSubmit(c->queue,1,&cmd); wgpuCommandBufferRelease(cmd);
+    if(!cmd) return 0;
+    if(!c->failed) wgpuQueueSubmit(c->queue,1,&cmd);
+    wgpuCommandBufferRelease(cmd);
     if(c->failed) return 0;
     WGPUBufferMapCallbackInfo cb=WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
     cb.mode=WGPUCallbackMode_AllowProcessEvents; cb.callback=mapped; cb.userdata1=c;

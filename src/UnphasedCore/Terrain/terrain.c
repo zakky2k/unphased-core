@@ -288,6 +288,7 @@ API int uploadTerrain(Context*c,unsigned i,const void* ptr,size_t n,unsigned wid
     c->grid[i]=buffer(c,bytes,WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst);
     if (!c->grid[i] || c->failed) return 0;
     wgpuQueueWriteBuffer(c->queue,c->grid[i],0,ptr,n);
+    if(c->failed) return 0;
     if (blocks) {
         float *maxima=malloc(blocks*sizeof(float));
         if (!maxima) return 0;
@@ -305,6 +306,17 @@ API int uploadTerrain(Context*c,unsigned i,const void* ptr,size_t n,unsigned wid
     }
     return !c->failed;
 }
+// WebGPU can return a non-null command buffer and also report device loss.
+// Stop at the first failed command and discard the whole incomplete frame.
+static int submit(Context *c,WGPUCommandEncoder enc) {
+    WGPUCommandBuffer cmd=c->failed?NULL:wgpuCommandEncoderFinish(enc,NULL);
+    wgpuCommandEncoderRelease(enc);
+    if(!cmd) return 0;
+    if(!c->failed) wgpuQueueSubmit(c->queue,1,&cmd);
+    wgpuCommandBufferRelease(cmd);
+    return !c->failed;
+}
+
 API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst,size_t pixels,int slopes){
     if(!c||c->failed||count<1||count>2||!pixels||pixels>9000000 || c->lunar==2 || (slopes&&!c->lunar) || (c->lunar&&count!=1)||!dst||!scene)return 0;
     size_t stride=slopes?pixels*4:((pixels+3)&~(size_t)3);
@@ -338,7 +350,8 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
             coarse[7]=-1;
             wgpuQueueWriteBuffer(c->queue,c->params[2*i],0,coarse,sizeof(coarse));
         }
-        wgpuQueueWriteBuffer(c->queue,c->params[2*i+1],0,scene+36*i,144);
+        if(!c->failed) wgpuQueueWriteBuffer(c->queue,c->params[2*i+1],0,scene+36*i,144);
+        if(c->failed) {wgpuCommandEncoderRelease(enc);return 0;}
         WGPUBuffer list[]={NULL,c->grid[(int)scene[i*36+7]],c->out,c->tmp,
             c->grid[1]?c->grid[1]:c->grid[0],c->grid[2]?c->grid[2]:c->grid[0]};
         // Independent edge rays can run in parallel. Each lane owns one byte.
@@ -366,11 +379,7 @@ API int renderTerrain(Context*c,int count,const float* scene, unsigned char* dst
         }
         wgpuCommandEncoderCopyBufferToBuffer(enc,c->out,0,c->staging,stride*i,stride);
     }
-    WGPUCommandBuffer cmd=wgpuCommandEncoderFinish(enc,NULL);
-    wgpuCommandEncoderRelease(enc);
-    if (!cmd) return 0;
-    wgpuQueueSubmit(c->queue,1,&cmd); wgpuCommandBufferRelease(cmd);
-    if(c->failed) return 0;
+    if(!submit(c,enc)) return 0;
     WGPUBufferMapCallbackInfo cb=WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
     cb.mode=WGPUCallbackMode_AllowProcessEvents; cb.callback=mapped; cb.userdata1=c;
     c->mapped=0;
@@ -424,11 +433,7 @@ API int photoTile(Context *c,unsigned dst,unsigned at,unsigned src,unsigned from
         WGPUCommandEncoder enc=wgpuDeviceCreateCommandEncoder(c->device,NULL);
         if (!enc) return 0;
         wgpuCommandEncoderCopyBufferToBuffer(enc,c->banks[src],from*TILE_BYTES,c->banks[dst],at*TILE_BYTES,TILE_BYTES);
-        WGPUCommandBuffer cmd=wgpuCommandEncoderFinish(enc,NULL);
-        wgpuCommandEncoderRelease(enc);
-        if (!cmd) return 0;
-        wgpuQueueSubmit(c->queue,1,&cmd);
-        wgpuCommandBufferRelease(cmd);
+        return submit(c,enc);
     }
     return !c->failed;
 }
@@ -455,12 +460,14 @@ API int photoPass(Context *c,const float *scene,const void *maps,size_t mapBytes
         if (!sizes[i] || sizes[i]>64ull<<20 || !data[i] ||
             !reservePhoto(c,&c->grid[i],sizes[i],WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst)) return 0;
         wgpuQueueWriteBuffer(c->queue,c->grid[i],0,data[i],sizes[i]);
+        if(c->failed) return 0;
     }
     if (!reservePhoto(c,&c->tmp,4,WGPUBufferUsage_Storage) ||
         !reservePhoto(c,&c->feedback,discover?bytes:4,WGPUBufferUsage_Storage|WGPUBufferUsage_CopyDst|WGPUBufferUsage_CopySrc) ||
         !reservePhoto(c,&c->out,discover?4:bytes,WGPUBufferUsage_Storage|WGPUBufferUsage_CopySrc) ||
         !reservePhoto(c,&c->staging,bytes,WGPUBufferUsage_MapRead|WGPUBufferUsage_CopyDst)) return 0;
     wgpuQueueWriteBuffer(c->queue,c->params[0],0,scene,192);
+    if(c->failed) return 0;
     WGPUBuffer list[]={c->params[0],c->grid[0],c->grid[1],c->grid[2],bank?c->banks[bank]:c->tmp,c->feedback,c->out};
     WGPUBindGroupEntry entries[7];
     for (int i=0;i<7;i++) {
@@ -489,12 +496,7 @@ API int photoPass(Context *c,const float *scene,const void *maps,size_t mapBytes
     wgpuComputePassEncoderRelease(pass);
     wgpuBindGroupRelease(group);
     wgpuCommandEncoderCopyBufferToBuffer(enc,discover?c->feedback:c->out,0,c->staging,0,bytes);
-    WGPUCommandBuffer cmd=wgpuCommandEncoderFinish(enc,NULL);
-    wgpuCommandEncoderRelease(enc);
-    if (!cmd) return 0;
-    wgpuQueueSubmit(c->queue,1,&cmd);
-    wgpuCommandBufferRelease(cmd);
-    if (c->failed) return 0;
+    if(!submit(c,enc)) return 0;
     WGPUBufferMapCallbackInfo cb=WGPU_BUFFER_MAP_CALLBACK_INFO_INIT;
     cb.mode=WGPUCallbackMode_AllowProcessEvents;
     cb.callback=mapped;
