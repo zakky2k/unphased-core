@@ -37,6 +37,27 @@ The native renderer (`src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj`) is
 Windows-only (WPF + ClearScript/V8) and is included in the solution for Windows
 builds.
 
+### Windows Vulkan terrain qualification
+
+The optional x64 bridge uses the pinned wgpu-native runtime and Zig toolchain
+from the native Orrery build. From Core, pass the extracted dependency
+directory containing `wgpu/resources` and `ziglang` to
+`./build/Build-VulkanTerrain.ps1 -Dependencies $deps -Output $native`.
+Use the absolute output path with `-p:VulkanTerrainRoot=$native` on both
+consumers using the same Core project reference. Keep these builds separate
+from release outputs. Core packaging is disabled for this configuration.
+Normal builds exclude the binding, shaders and native payload.
+
+Each session owns immutable grids and serialises dispatch and readback.
+Planet batches preserve the requested order of up to two resident grids.
+The Moon uses a float overview or packed heights with optional polar caps.
+The bridge requests discrete Vulkan hardware by default. Set
+`UNPHASED_TERRAIN_ADAPTER=integrated` to qualify an integrated adapter.
+DXGI supplies memory telemetry only. Ambiguous devices, more than 512 MiB of
+terrain, more than nine million output pixels or allocations exceeding 75%
+of the current local budget with a 128 MiB reserve cause the host to fall
+back to CPU. Device errors invalidate the session.
+
 ## Downstream consumption
 
 Consumer repositories (Unphased Nights plugin) resolve this repository through

@@ -52,4 +52,18 @@
   <ItemGroup>
     <Content Include="provenance.json" PackagePath="provenance/" Condition="Exists('provenance.json')" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(VulkanTerrainRoot)' != ''">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(VulkanTerrainRoot)' != ''">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(VulkanTerrainRoot)' == ''">
+    <Compile Remove="Terrain/VulkanTerrain.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(VulkanTerrainRoot)' != ''">
+    <EmbeddedResource Include="Terrain/*.wgsl" LogicalName="Terrain.%(Filename)%(Extension)" />
+    <Content Include="$(VulkanTerrainRoot)/UnphasedTerrain.dll;$(VulkanTerrainRoot)/wgpu_native-release.dll"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
