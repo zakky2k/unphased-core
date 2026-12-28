@@ -63,6 +63,8 @@ namespace Zakfo.Unphased.Features.atlas {
                 }
             }
         }
+        internal static LunarFeature[] SearchFeatures => Data.Features;
+
         private static readonly Typeface LabelTypeface = new("Segoe UI");
         private readonly List<(LunarFeature Feature, Point Point, Rect Label)> hitTargets = new();
         private readonly ResizePreview resizePreview = new();
@@ -288,16 +290,21 @@ namespace Zakfo.Unphased.Features.atlas {
         internal LunarFeature Select(Point point) {
             if (resizing) point = resizePreview.ToScenePoint(point, DiskBounds);
             double nearest = double.PositiveInfinity;
-            selected = null;
+            LunarFeature nearestFeature = null;
             foreach (var target in hitTargets) {
                 double distance = (target.Point - point).LengthSquared;
                 if (distance >= nearest || (distance > 100 && !target.Label.Contains(point))) continue;
-                selected = target.Feature;
+                nearestFeature = target.Feature;
                 nearest = distance;
             }
+            SetSelection(nearestFeature);
+            return selected;
+        }
+
+        internal void SetSelection(LunarFeature feature) {
+            selected = feature;
             resizePreview.Clear();
             InvalidateVisual();
-            return selected;
         }
 
         internal (double Latitude, double Longitude)? CoordinatesAt(Point point) {
