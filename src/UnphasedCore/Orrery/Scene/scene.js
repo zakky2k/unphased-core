@@ -547,7 +547,8 @@ async function startScene() {
       const depth = cameraDistance - z;
       if (depth < cameraDistance * .01) return null;
       const scale = focalLength / depth;
-      return {x: width / 2 + x * scale, y: height / 2 - y * scale, depth, scale};
+      return {x: width / 2 + x * scale, y: height / 2 - y * scale, depth, scale, focalLength,
+        rangeSquared: x * x + y * y + depth * depth};
     }
     function projectSky(direction) {
       const [x, y, depth] = transform(direction);
@@ -1051,8 +1052,11 @@ async function startScene() {
 
   function displayRadius(body, projection) {
     const radius = radiusAu(body);
-    const angleCorrection = Math.sqrt(Math.max(.01, 1 - (radius / projection.depth) ** 2));
-    return radius * projection.scale / angleCorrection * markerScale;
+    // The circular marker subtends asin(radius / range). Use the tangent
+    // of that angle at the focal plane, not the axial depth of an off-axis body.
+    const range2 = projection.rangeSquared;
+    const tangentLength = Math.sqrt(Math.max(.01 * range2, range2 - radius * radius));
+    return radius * projection.focalLength / tangentLength * markerScale;
   }
 
   function drawLocator({x, y, body}) {
