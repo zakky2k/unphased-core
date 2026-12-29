@@ -158,6 +158,21 @@ and requires no package publication. See [Contributing](CONTRIBUTING.md).
 MPL-2.0 (see `LICENSE.txt`). Third-party attribution: `THIRD-PARTY-NOTICES.txt`
 and `tools/orrery/THREE-LICENSE.txt`.
 
+## Repeatable managed builds
+
+Use a fresh Git checkout when adopting updated line-ending rules. Existing
+working files can retain their old bytes until checked out again. The C#
+compiler records source checksums and Core embeds JSON and WGSL verbatim.
+The repository pins these managed inputs to LF. Keep the Saturn binary
+resources byte-for-byte unchanged. No global Git configuration is needed.
+
+From a clean checkout run `python tests/check_release_checkout.py` with
+Git, Python 3 and the selected SDK. It exports the index twice under
+different Git line-ending settings, builds in independent temporary paths
+and compares the Release DLL, portable PDB and tracked input bytes.
+These exports lack Git metadata. Compare them with each other and use
+a clean committed checkout for SourceLink and package verification.
+
 ## Verification
 
 Run `dotnet test UnphasedCore.slnx` independently. To verify the exported

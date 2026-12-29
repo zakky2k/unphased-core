@@ -13,3 +13,16 @@ indent_size = 2
 [*.cs]
 csharp_new_line_before_open_brace = none
 csharp_style_namespace_declarations = block_scoped
+
+# Match the managed inputs in .gitattributes.
+[src/UnphasedCore/*.cs]
+end_of_line = lf
+
+[src/UnphasedCore/Orrery/*.cs]
+end_of_line = lf
+
+[src/UnphasedCore/Terrain/*.{cs,wgsl}]
+end_of_line = lf
+
+[tools/*.json]
+end_of_line = lf

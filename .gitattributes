@@ -1,2 +1,10 @@
 *.sh text eol=lf
 *.command text eol=lf
+
+# Managed Core source checksums and embedded resources must match Git blobs.
+/src/UnphasedCore/*.cs text eol=lf
+/src/UnphasedCore/Orrery/*.cs text eol=lf
+/src/UnphasedCore/Terrain/*.cs text eol=lf
+/src/UnphasedCore/Terrain/*.wgsl text eol=lf
+/tools/*.json text eol=lf
+/tools/saturn-*.bin binary
