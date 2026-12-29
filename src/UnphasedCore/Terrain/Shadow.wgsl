@@ -44,7 +44,7 @@ fn occlusion(n:vec3f,mu:f32,signedHorizon:bool)->f32 {
         let east=vec3f(-sin(lon),cos(lon),0.);
         let north=cross(n,east);
         let cell=scene.settings.y*(2.*pi)/scene.shape.z;
-        let columns=cell*max(.001,sqrt(max(0.,1.-n.z*n.z)))/max(.001,abs(dot(toward,east)));
+        let columns=cell*max(.001,length(n.xy))/max(.001,abs(dot(toward,east)));
         let rows=cell/max(.001,abs(dot(toward,north)));
         let floorKm=max(.03,max(scene.crop.z,scene.crop.w)*.5*radius);
         if floorKm<cam.z*radius {first=clamp(spacing(n,min(columns,rows)),floorKm,cam.z*radius)/radius;}

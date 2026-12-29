@@ -76,6 +76,12 @@ fn height(n:vec3f)->f32 {
     if hasCaps() && abs(n.z)>.982 {
         return sampleGrid(polarPosition(n),select(-1,1,n.z>=0.));
     }
+    if !hasCaps() && abs(n.z)>.9 {
+        let distance=pa(length(n.xy),abs(n.z))/pi;
+        let uv=vec2f(.5+pa(n.y,n.x)/(2.*pi),select(distance,1.-distance,n.z<0.));
+        let pos=uv*scene.shape.zw-.5;
+        return sampleGrid(vec2f(pos.x,clamp(pos.y,0.,scene.shape.w-1.)),0);
+    }
     return surface(coordinates(n));
 }
 fn hasCaps()->bool {return scene.bounds.x>0. && scene.bounds.w==0.;}

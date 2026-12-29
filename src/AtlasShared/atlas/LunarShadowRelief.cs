@@ -121,7 +121,7 @@ namespace Zakfo.Unphased.Features.atlas {
             bool includeSlope = true, bool grazingSunlight = false, ReliefKernel relief = ReliefKernel.Legacy,
             bool dephaseRelief = false, int smoothShadows = 0, MarchSettings march = null, MarchCounters counters = null,
             bool daySideDetail = false, bool includeTerrain = true, GlobeShadowMask previewMask = null, double recipeZoom = 1,
-            byte[] suppliedAlpha = null, int[] repair = null, bool parallelOverview = false) {
+            byte[] suppliedAlpha = null, int[] repair = null, bool parallelOverview = false, bool fixedTerrain = false) {
             token.ThrowIfCancellationRequested();
             bool sphericalTerrain = LunarLayerRecipe.Active?.UsesSphericalTerrain == true;
             if (sphericalTerrain) {
@@ -132,7 +132,7 @@ namespace Zakfo.Unphased.Features.atlas {
                 ? (grid == null ? HighestPossibleTwilightIncidence : TwilightIncidence(grid.HighestKm)) : 0;
             bool nightOnly = daySideDetail && !frame.MayContainSunAbove(bounds, earliestSun);
             using var terrain = includeTerrain && !nightOnly && grid == null
-                ? new LunarElevation.RenderTerrain(recipeZoom, Math.Min(bounds.Width / width, bounds.Height / height), refineEdges)
+                ? new LunarElevation.RenderTerrain(recipeZoom, fixedTerrain ? 0 : Math.Min(bounds.Width / width, bounds.Height / height), refineEdges)
                 : null;
             grid ??= terrain?.Grid;
             float twilightIncidence = includeTerrain && daySideDetail && !nightOnly && grazingSunlight
@@ -279,13 +279,41 @@ namespace Zakfo.Unphased.Features.atlas {
             return width > 1e-7f ? SmoothStep(incidence / (StandardTerminatorPixels * width)) : 1;
         }
 
+        // Near a pole Z can already have rounded to +/-1 while the horizontal
+        // components still resolve individual terrain cells along the ray.
+        // Match the quadrant reduction and rounding in Angles.wgsl. A single ULP
+        // changes which side of a steep horizon a grazing ray intersects.
+        private static float RayAngle(float y, float x) {
+            float ax = MathF.Abs(x), ay = MathF.Abs(y);
+            float r = MathF.Min(ax, ay) / MathF.Max(MathF.Max(ax, ay), 1e-30f);
+            bool shift = r > .41421356237f;
+            float t = shift ? (r - 1) / (r + 1) : r;
+            float q = t * t;
+            float p = 1 + q * (-1f/3 + q * (1f/5 + q * (-1f/7 + q * (1f/9 +
+                q * (-1f/11 + q * (1f/13 + q * (-1f/15 + q/17)))))));
+            float a = t * p + (shift ? MathF.PI / 4 : 0);
+            if (ay > ax) a = MathF.PI / 2 - a;
+            if (x < 0) a = MathF.PI - a;
+            return y < 0 ? -a : a;
+        }
+
+        // Compute texture rows from the nearest pole without subtracting two
+        // nearly equal angles. Keep the same operation order as Lunar.wgsl.
+        internal static float RayRow(Vector3 point) {
+            float distance = RayAngle(MathF.Sqrt(point.X * point.X + point.Y * point.Y), MathF.Abs(point.Z)) / MathF.PI;
+            return point.Z < 0 ? 1 - distance : distance;
+        }
+
+        internal static float Latitude(Vector3 point) =>
+            RayAngle(point.Z, MathF.Sqrt(point.X * point.X + point.Y * point.Y));
+
         private static float TerrainShade(LunarElevation.HeightGrid grid, Vector3 normal, Vector3 sun,
             float incidence, float step, bool includeSlope, float emission, ReliefKernel relief, bool refineHorizon,
             bool nearField, bool dephase, float nearFloorPixel, float nearReachKm, MarchCounters counters) {
-            float longitude = MathF.Atan2(normal.Y, normal.X);
-            float latitude = MathF.Asin(Math.Clamp(normal.Z, -1, 1));
+            float longitude = RayAngle(normal.Y, normal.X);
+            float latitude = Latitude(normal);
             float u = .5f + longitude / MathF.Tau, v = .5f - latitude / MathF.PI;
-            float occlusion = CastOcclusion(grid, normal, sun, incidence, grid.RaySampleKm(longitude, latitude, relief), step, relief,
+            float occlusion = CastOcclusion(grid, normal, sun, incidence, grid.RaySampleKm(longitude, latitude, relief, normal), step, relief,
                 refineHorizon, nearField: nearField, dephase: dephase, nearFloorPixel: nearFloorPixel,
                 nearReachKm: nearReachKm, counters: counters);
             // Photo lights its slopes directly, so its shared mask only adds cast shadows.
@@ -298,10 +326,10 @@ namespace Zakfo.Unphased.Features.atlas {
             float incidence, float step, bool includeSlope, float emission, ReliefKernel relief, bool refineHorizon,
             bool nearField, bool dephase, float nearFloorPixel, float nearReachKm, MarchCounters counters,
             bool physicalTwilight) {
-            float longitude = MathF.Atan2(normal.Y, normal.X);
-            float latitude = MathF.Asin(Math.Clamp(normal.Z, -1, 1));
+            float longitude = RayAngle(normal.Y, normal.X);
+            float latitude = Latitude(normal);
             float u = .5f + longitude / MathF.Tau, v = .5f - latitude / MathF.PI;
-            double localKm = grid.RaySampleKm(longitude, latitude, relief);
+            double localKm = grid.RaySampleKm(longitude, latitude, relief, normal);
             float tanElevation = incidence / MathF.Sqrt(1 - incidence * incidence);
             float upperTan = tanElevation + SolarRadiusTangent;
             if (physicalTwilight) upperTan /= 1 - tanElevation * SolarRadiusTangent;
@@ -408,11 +436,11 @@ namespace Zakfo.Unphased.Features.atlas {
             float cosine = MathF.Sqrt(Math.Max(0, 1 - incidence * incidence));
             if (cosine < 1e-6f) return 0;
             var sunward = (sun - normal * incidence) / cosine;
-            float longitude = MathF.Atan2(normal.Y, normal.X);
+            float longitude = RayAngle(normal.Y, normal.X);
             var east = new Vector3(-MathF.Sin(longitude), MathF.Cos(longitude), 0);
             var north = Vector3.Cross(normal, east);
             var heading = new Vector2(Vector3.Dot(sunward, east), Vector3.Dot(sunward, north));
-            float kilometres = grid.NearStepKm(MathF.Asin(Math.Clamp(normal.Z, -1, 1)), heading, longitude);
+            float kilometres = grid.NearStepKm(Latitude(normal), heading, longitude);
             // The same off-ratio the main march uses, so the fine stride does not walk the grid's own
             // node pitch and bring the comb of ribs back at a smaller spacing.
             if (dephase) kilometres *= DephaseRatio;
@@ -494,8 +522,8 @@ namespace Zakfo.Unphased.Features.atlas {
                 if (counters != null) counters.Probes++;
                 var (sin, cos) = MathF.SinCos(arc);
                 var sample = normal * cos + sunward * sin;
-                double sampleKm = grid.RaySampleKm(MathF.Atan2(sample.Y, sample.X),
-                    MathF.Asin(Math.Clamp(sample.Z, -1, 1)), relief);
+                double sampleKm = grid.RaySampleKm(RayAngle(sample.Y, sample.X),
+                    Latitude(sample), relief, sample);
                 float radius = ElevationDatumKm + (float)sampleKm;
                 float horizontal = radius * sin;
                 float sinHalfArc = MathF.Sin(arc * .5f);

@@ -77,9 +77,9 @@ internal static class LunarGpuRelief {
     }
 
     internal static BitmapSource TryRender(LunarProjection frame, Rect bounds, int width, int height, CancellationToken token,
-        LunarAtlasAssets.NasaAsset recipeElevation = null, ulong? availableLimit = null) {
+        LunarAtlasAssets.NasaAsset recipeElevation = null, ulong? availableLimit = null, bool dock = false) {
         var bitmap = TryCompute(frame, bounds, width, height, token, recipeElevation,
-            session => session.Render(frame, bounds, width, height, token), availableLimit);
+            session => session.Render(frame, bounds, width, height, token, dock), availableLimit, dock);
         if (bitmap != null) Interlocked.Increment(ref completedShadows);
         return bitmap;
     }
@@ -99,19 +99,29 @@ internal static class LunarGpuRelief {
         }
     }
 
-    internal static bool SupportsViewport(LunarProjection frame, Rect bounds, int width, int height) =>
-        width <= 4096 && height <= 4096 && frame.MayContainSunAbove(bounds, -.26f)
-        && Math.Min(bounds.Width / width, bounds.Height / height) < Math.Tau / LunarAtlasAssets.ElevationWidth;
+    // Dock shadows sample the fixed DEM even at fit. The standalone and
+    // slope paths still select a reduced grid below their sampling threshold.
+    internal static bool SupportsViewport(LunarProjection frame, Rect bounds, int width, int height, bool dock = false) =>
+        width > 0 && height > 0 && width <= 4096 && height <= 4096 && frame.MayContainSunAbove(bounds, -.26f)
+        && (dock || Math.Min(bounds.Width / width, bounds.Height / height) < Math.Tau / LunarAtlasAssets.ElevationWidth);
 
-    private static T TryCompute<T>(LunarProjection frame, Rect bounds, int width, int height, CancellationToken token,
+    internal static T TryCompute<T>(LunarProjection frame, Rect bounds, int width, int height, CancellationToken token,
         LunarAtlasAssets.NasaAsset recipeElevation,
-        Func<LunarGpuReliefSession, T> compute, ulong? availableLimit = null) where T : class {
+        Func<LunarGpuReliefSession, T> compute, ulong? availableLimit = null, bool dock = false) where T : class {
         token.ThrowIfCancellationRequested();
-        if (!SupportsViewport(frame, bounds, width, height)) return null;
+        if (!SupportsViewport(frame, bounds, width, height, dock)) return null;
+
+        // Dock jobs run on a worker. Wait outside Gate so cancellation and cache changes remain responsive.
+        Task<LoadResult> pending;
+        lock (Gate) {
+            if (!PrepareIfNeeded(recipeElevation, availableLimit)) return null;
+            pending = loading;
+        }
+        if (dock) pending.WaitAsync(token).GetAwaiter().GetResult();
 
         lock (Gate) {
             token.ThrowIfCancellationRequested();
-            if (!PrepareIfNeeded(recipeElevation, availableLimit) || loading is not { IsCompletedSuccessfully: true } prepared
+            if (loading != pending || loading is not { IsCompletedSuccessfully: true } prepared
                 || prepared.Result.Session is not { } session) return null;
             try {
                 var mask = compute(session);
@@ -243,8 +253,8 @@ internal sealed class LunarGpuReliefSession : IDisposable {
         }
     }
 
-    internal BitmapSource Render(LunarProjection frame, Rect bounds, int width, int height, CancellationToken token = default) {
-        if (referenceGrid != null) {
+    internal BitmapSource Render(LunarProjection frame, Rect bounds, int width, int height, CancellationToken token = default, bool dock = false) {
+        if (!dock && referenceGrid != null) {
             var alpha = device.RenderMasks(Request(frame, bounds, width, height));
             // Resolve either side of the binary boundary with the same DEM and CPU sampler.
             // A broad penumbra can exceed the repair budget. Decline this frame, keep the device.
