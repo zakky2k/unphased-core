@@ -6,7 +6,9 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $runtimeSha256 = '2553D71226C96F97AED09D899FE9D530FFAB726187C5D2C0BA87228901968BD6'
 $name = 'wgpu_native-release.dll'
-$target = Join-Path $WorkDirectory "deps/wgpu/resources/$name"
+# Keep the offline input name stable. Both Windows bridges import only the
+# private name so an older runtime loaded into the process cannot satisfy it.
+$target = Join-Path $WorkDirectory "deps/wgpu/resources/Unphased.Wgpu.2553D71226C96F97.dll"
 $cache = Join-Path $env:LOCALAPPDATA "Unphased/Native/$($runtimeSha256.Substring(0,16))"
 $library = if ($env:ATLAS_ORRERY_WHEELS) { Join-Path $env:ATLAS_ORRERY_WHEELS $name } else { Join-Path $cache $name }
 

@@ -99,8 +99,7 @@ internal static class LunarGpuRelief {
         }
     }
 
-    // Dock shadows sample the fixed DEM even at fit. The standalone and
-    // slope paths still select a reduced grid below their sampling threshold.
+    // The dock and fixed elevation recipes sample the full DEM even at fit.
     internal static bool SupportsViewport(LunarProjection frame, Rect bounds, int width, int height, bool dock = false) =>
         width > 0 && height > 0 && width <= 4096 && height <= 4096 && frame.MayContainSunAbove(bounds, -.26f)
         && (dock || Math.Min(bounds.Width / width, bounds.Height / height) < Math.Tau / LunarAtlasAssets.ElevationWidth);
@@ -109,15 +108,16 @@ internal static class LunarGpuRelief {
         LunarAtlasAssets.NasaAsset recipeElevation,
         Func<LunarGpuReliefSession, T> compute, ulong? availableLimit = null, bool dock = false) where T : class {
         token.ThrowIfCancellationRequested();
-        if (!SupportsViewport(frame, bounds, width, height, dock)) return null;
+        bool fixedGrid = dock || recipeElevation != null;
+        if (!SupportsViewport(frame, bounds, width, height, fixedGrid)) return null;
 
-        // Dock jobs run on a worker. Wait outside Gate so cancellation and cache changes remain responsive.
+        // Wait outside Gate so cancellation and cache changes remain responsive.
         Task<LoadResult> pending;
         lock (Gate) {
             if (!PrepareIfNeeded(recipeElevation, availableLimit)) return null;
             pending = loading;
         }
-        if (dock) pending.WaitAsync(token).GetAwaiter().GetResult();
+        if (fixedGrid) pending.WaitAsync(token).GetAwaiter().GetResult();
 
         lock (Gate) {
             token.ThrowIfCancellationRequested();
@@ -268,17 +268,20 @@ internal sealed class LunarGpuReliefSession : IDisposable {
                 grid: referenceGrid, includeSlope: false, grazingSunlight: true, daySideDetail: true,
                 suppliedAlpha: alpha, repair: repair.ToArray(), parallelOverview: true);
         }
-        var pixels = RenderRaster(frame, bounds, width, height, slopes: false);
-        var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, width * 4);
-        bitmap.Freeze();
-        return bitmap;
+        var mask = device.RenderMasks(Request(frame, bounds, width, height));
+        var pixels = System.Buffers.ArrayPool<uint>.Shared.Rent(mask.Length);
+        try {
+            for (int i = 0; i < mask.Length; i++) pixels[i] = (uint)mask[i] << 24;
+            var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Pbgra32, null, pixels, width * 4);
+            bitmap.Freeze();
+            return bitmap;
+        } finally {
+            System.Buffers.ArrayPool<uint>.Shared.Return(pixels);
+        }
     }
 
     internal uint[] RenderSlopes(LunarProjection frame, Rect bounds, int width, int height) =>
-        RenderRaster(frame, bounds, width, height, slopes: true);
-
-    private uint[] RenderRaster(LunarProjection frame, Rect bounds, int width, int height, bool slopes) =>
-        device.Render(Request(frame, bounds, width, height), slopes);
+        device.Render(Request(frame, bounds, width, height), slopes: true);
 
     private TerrainShadowRequest Request(LunarProjection frame, Rect bounds, int width, int height) {
         float distance = (float)(frame.Geometry.ObserverDistanceKm / LunarAtlasGeometry.RadiusKm);

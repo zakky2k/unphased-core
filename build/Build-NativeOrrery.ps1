@@ -49,7 +49,7 @@ atlas_gpu.dll is Unphased Nights code, not third-party: it is built from
 src/UnphasedCore/Orrery/Renderer/Native/bridge.c under the project's MPL-2.0
 licence (LICENSE.txt) with the Zig 0.14.1 compiler (a build tool; not
 redistributed). It links
-the wgpu-native runtime redistributed as wgpu_native-release.dll below.
+the wgpu-native runtime redistributed as Unphased.Wgpu.2553D71226C96F97.dll below.
 
 renderer/Unphased.Orrery.dll — Unphased native renderer (MPL-2.0)
 -----------------------------------------------------------------

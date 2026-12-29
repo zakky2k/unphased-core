@@ -73,8 +73,12 @@ internal sealed class LunarViewerRenderer {
         recipeElevation = LunarGpuRelief.ViewerRecipeElevation(recipe);
         if (recipe?.Terrain is [{ File: "elevation-64.tiles", Start: 0, End: 0 }]
                 && recipe.ArchiveLayers?.Any(LunarArchiveRasterSet.IsTerrain) != true
-                && LunarAtlasAssets.SelectedPolar() == null)
+                && LunarAtlasAssets.SelectedPolar() == null) {
+            // Keep the negotiated hybrid protocol available. Direct requests can
+            // also use the fixed DEM when the recipe has no switching layers.
             tiledTerrain = TerrainIdentity();
+            recipeElevation = LunarGpuRelief.DockElevation(recipe);
+        }
         hasPhoto = LunarAtlasAssets.HasPhotoCache;
         hasElevation = recipe != null ? recipe.Terrain.Length > 0 : LunarAtlasAssets.Selected(true) != null;
         hasRobbins = File.Exists(LunarAtlasAssets.RobbinsCachePath);
@@ -146,11 +150,12 @@ internal sealed class LunarViewerRenderer {
         var photoPath = ViewerRenderPolicy.Select(request.UseGpu, active: photo,
             eligible: !request.PrintProof && (recipeBacked ? zoom >= 2 : !globe && !request.Preview));
         bool usePhotoGpu = photoPath.TryGpu();
-        bool reliefGpuAllowed = photoGpuAllowed && (!globe || request.FullResolutionShadows || zoom > 1.05)
+        bool fixedGrid = recipeElevation != null;
+        bool reliefGpuAllowed = photoGpuAllowed && (fixedGrid || !globe || request.FullResolutionShadows || zoom > 1.05)
             && hasElevation && request.ShadowIntensity > 0
             && (!recipeBacked || recipeElevation != null);
         var reliefPath = ViewerRenderPolicy.Select(request.UseGpu, active: photo,
-            eligible: reliefGpuAllowed && (usePhotoGpu || globe) && !request.Preview);
+            eligible: reliefGpuAllowed && (fixedGrid || usePhotoGpu || globe) && !request.Preview);
         bool useReliefGpu = reliefPath.TryGpu();
         if (photoGpuAllowed && (recipeBacked || usePhotoGpu)) _ = LunarGpuPhoto.Warm(tileLimitMiB: 512);
         if (reliefGpuAllowed) LunarGpuRelief.Warm(recipeElevation);
@@ -341,22 +346,28 @@ internal sealed class LunarViewerRenderer {
         if (overview) {
             var raster = plan.Raster.Value;
             request = request with { Crop = LunarAtlasScene.FullDisc, Width = raster.Width, Height = raster.Height, FitDiameter = 0,
-                FullResolution = false, Photo = !frame.IsGlobe && request.Photo, UseGpu = false, ReliefAdapter = null, Hybrid = false };
+                FullResolution = false, Photo = !frame.IsGlobe && request.Photo, Hybrid = false };
         }
         if (previousShadow is { } known && known.Request == request &&
                 (!request.Hybrid || TerrainIdentity() == tiledTerrain)) return known.Raster;
-        var result = overview ? ShadowOverview(request, token) with {
-            Path = ViewerRenderPolicy.Select(request.UseGpu, eligible: false)
-        } : ShadowDetail(request, scene, token);
+        var result = overview ? ShadowOverview(request, token) : ShadowDetail(request, scene, token);
         // A temporary device/budget failure must not pin this view to the CPU.
         if (result.Gpu || result.Path.Reason == "workload-ineligible" ||
-            (!request.Hybrid && (!request.UseGpu || request.ReliefAdapter == LunarGpuRelief.Adapter)))
+            (!request.Hybrid && !request.UseGpu))
             previousShadow = (request, result);
         return result;
     }
 
     private ShadowRaster ShadowOverview(ShadowRequest request, CancellationToken token) {
         var frame = request.Projection;
+        bool fixedGrid = recipeElevation != null && !request.Preview && hasElevation;
+        var path = ViewerRenderPolicy.Select(request.UseGpu, eligible: fixedGrid);
+        if (path.TryGpu() && LunarGpuRelief.TryRender(frame, request.Crop, request.Width, request.Height, token,
+                recipeElevation) is { } accelerated) {
+            if (frame.IsGlobe) previousGlobeShadow = (request.Zoom, new(frame, accelerated));
+            return new(accelerated, request.Crop, true, path);
+        }
+        token.ThrowIfCancellationRequested();
         BitmapSource bitmap;
         if (request.Preview && frame.IsGlobe) {
             bitmap = LunarAtlasScene.RotatingGlobeShadow(frame,
@@ -365,10 +376,14 @@ internal sealed class LunarViewerRenderer {
             bitmap = LunarShadowRelief.Render(frame, LunarAtlasScene.FullDisc, request.Width, request.Height, token,
                 includeTerrain: false, recipeZoom: request.Zoom);
         } else {
-            bitmap = LunarAtlasScene.ShadowOverview(frame, request.Width, !request.Photo, request.Zoom, token);
+            bitmap = fixedGrid
+                ? LunarShadowRelief.Render(frame, request.Crop, request.Width, request.Height, token,
+                    refineEdges: true, includeSlope: false, grazingSunlight: true, daySideDetail: true,
+                    recipeZoom: request.Zoom, fixedTerrain: true)
+                : LunarAtlasScene.ShadowOverview(frame, request.Width, !request.Photo, request.Zoom, token);
             if (frame.IsGlobe) previousGlobeShadow = (request.Zoom, new(frame, bitmap));
         }
-        return new(bitmap, LunarAtlasScene.FullDisc, false);
+        return new(bitmap, LunarAtlasScene.FullDisc, false, path.Complete(false));
     }
 
     private TerrainStamp? TerrainIdentity() {
@@ -460,7 +475,8 @@ internal sealed class LunarViewerRenderer {
         token.ThrowIfCancellationRequested();
         var cpu = LunarShadowRelief.Render(request.Projection, raster.Bounds, raster.Width, raster.Height, token,
             refineEdges: hasElevation, includeSlope: !request.Photo, grazingSunlight: hasElevation,
-            daySideDetail: true, includeTerrain: hasElevation, recipeZoom: request.Zoom);
+            daySideDetail: true, includeTerrain: hasElevation, recipeZoom: request.Zoom,
+            fixedTerrain: recipeElevation?.Tiled == true && !request.Hybrid);
         return new(cpu, raster.Bounds, false, path.Complete(false));
     }
 

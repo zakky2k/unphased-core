@@ -12,7 +12,7 @@
          #if !WEBGPU block, so #if !WEBGPU alone does not self-exclude it. -->
     <Compile Remove="$(MSBuildProjectDirectory)/Gpu.cs"/>
     <Compile Include="$(MSBuildThisFileDirectory)../WebGpu.cs"/>
-    <None Include="$(MSBuildThisFileDirectory)../../Scene/*.wgsl;$(BridgeRoot)atlas_gpu.dll;$(BridgeRoot)deps/wgpu/resources/wgpu_native-release.dll"
+    <None Include="$(MSBuildThisFileDirectory)../../Scene/*.wgsl;$(BridgeRoot)atlas_gpu.dll;$(BridgeRoot)deps/wgpu/resources/Unphased.Wgpu.2553D71226C96F97.dll"
           Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

@@ -9,7 +9,7 @@ $source = "$PSScriptRoot/../src/UnphasedCore/Terrain/terrain.c"
 $restore = "$PSScriptRoot/Restore-VulkanInputs.ps1"
 $licence = "$PSScriptRoot/vendor/wgpu-native-LICENSE.txt"
 $bridge = "$dir/UnphasedTerrain.dll"
-$runtime = "$dir/wgpu_native-release.dll"
+$runtime = "$dir/Unphased.Wgpu.2553D71226C96F97.dll"
 $notices = "$dir/Terrain-NOTICES.txt"
 $stamp = "$work/build.sha256"
 
@@ -38,9 +38,9 @@ if ((Get-FileHash -LiteralPath $archive).Hash -ne '45A8C99F867A686B85BBB6FA460DA
 $vulkan = "$work/deps/Vulkan-Headers-$version"
 $headers = "$work/deps/wgpu/resources"
 $zig = "$work/deps/ziglang/zig.exe"
-$library = "$headers/wgpu_native-release.dll"
+$library = "$headers/Unphased.Wgpu.2553D71226C96F97.dll"
 $exports = [regex]::Matches((Get-Content -LiteralPath $source -Raw),'\bwgpu[A-Z]\w+(?=\()').Value | Sort-Object -Unique
-@('LIBRARY wgpu_native-release.dll','EXPORTS') + $exports | Set-Content -LiteralPath "$work/wgpu.def" -Encoding ascii
+@('LIBRARY Unphased.Wgpu.2553D71226C96F97.dll','EXPORTS') + $exports | Set-Content -LiteralPath "$work/wgpu.def" -Encoding ascii
 & $zig dlltool -m i386:x86-64 -d "$work/wgpu.def" -l "$work/wgpu.lib"
 if ($LASTEXITCODE) { throw 'Failed to build wgpu import library' }
 & $zig cc -target x86_64-windows-gnu -O2 -s -shared -I $headers -I "$vulkan/include" $source "$work/wgpu.lib" -o "$work/UnphasedTerrain.dll"

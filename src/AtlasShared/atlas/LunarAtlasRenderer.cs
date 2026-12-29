@@ -4,6 +4,7 @@
 #nullable enable annotations
 #nullable disable warnings
 
+using System.Buffers;
 using System.IO;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -14,6 +15,13 @@ using Zakfo.Unphased.Core;
 
 namespace Zakfo.Unphased.Features.atlas {
     internal static class LunarAtlasRenderer {
+        // BitmapSource.Create copies the raster. Keep each lease local through the copy,
+        // including cancellation paths. Unpainted pixels must start transparent.
+        private sealed class RasterBuffer(int length) : IDisposable {
+            internal readonly byte[] Bytes = ArrayPool<byte>.Shared.Rent(length);
+            public void Dispose() => ArrayPool<byte>.Shared.Return(Bytes);
+        }
+
         internal const int FrameSize = 1536;
         private const float Tau = 2 * MathF.PI;
         private const float RadiansToDegrees = 180f / MathF.PI;
@@ -100,7 +108,7 @@ namespace Zakfo.Unphased.Features.atlas {
                     lightingGains, gpuPhoto, blend, detailFloor, requireGpuPhoto, recipeZoom, displayGrade: displayGrade,
                     allowViewerRecipeGpu: allowViewerRecipeGpu);
             using var terrain = recipe?.UsesSphericalTerrain == true ? null : new LunarElevation.RenderTerrain(recipeZoom,
-                Math.Min(bounds.Width / width, bounds.Height / height), detail);
+                viewerRecipeElevation?.Tiled == true ? 0 : Math.Min(bounds.Width / width, bounds.Height / height), detail);
             return RenderPhoto(projection, bounds, width, height, token, nightVision, null,
                 terrain?.Grid,
                 detail, contrast, relief, polarPhoto, polarContribution, regionalPhoto, wacPhoto, daySideDetail,
@@ -188,9 +196,14 @@ namespace Zakfo.Unphased.Features.atlas {
                     GpuSlopes: lightingGains != null, TriedSlopes: lightingGains != null);
 
             using var tiles = projected != null || asset == null ? null : new LunarRasterCache.Reader(asset.Path, asset.Width, asset.Height, false);
-            var pixels = new byte[width * height * 4];
-            if (projected != null) Buffer.BlockCopy(projected, 0, pixels, 0, pixels.Length);
-            var lit = grid == null && lightingGains == null ? null : new byte[pixels.Length];
+            int byteCount = checked(width * height * 4);
+            using var raster = new RasterBuffer(byteCount);
+            var pixels = raster.Bytes;
+            if (projected != null) Buffer.BlockCopy(projected, 0, pixels, 0, byteCount);
+            else Array.Clear(pixels, 0, byteCount);
+            using var lighting = grid == null && lightingGains == null ? null : new RasterBuffer(byteCount);
+            var lit = lighting?.Bytes;
+            if (lit != null) Array.Clear(lit, 0, byteCount);
             float left = (float)bounds.Left, top = (float)bounds.Top;
             float pixelRadius = 1 / Math.Max(dx, dy);
             for (int y = 0; y < height; y++) {

@@ -42,7 +42,7 @@ def check(args):
     # Destroy only a session created in this process. A failure reported first
     # inside queue submission must reach the callback without aborting the host.
     def lose(ctx, bridge, submit=False):
-        runtime = c.CDLL(str(bridge.resolve().with_name("wgpu_native-release.dll")))
+        runtime = c.CDLL(str(bridge.resolve().with_name("Unphased.Wgpu.2553D71226C96F97.dll")))
         instance, _, device, queue = (ptr * 4).from_address(ctx)
         bind(runtime, "wgpuDeviceDestroy", None, ptr)(device)
         bind(runtime, "wgpuInstanceProcessEvents", None, ptr)(instance)

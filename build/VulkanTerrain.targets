@@ -5,7 +5,7 @@
     <_TerrainScript>$(MSBuildThisFileDirectory)Build-VulkanTerrain.ps1</_TerrainScript>
   </PropertyGroup>
   <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
-    <Content Include="$(TerrainBuildDirectory)/UnphasedTerrain.dll;$(TerrainBuildDirectory)/wgpu_native-release.dll;$(TerrainBuildDirectory)/Terrain-NOTICES.txt"
+    <Content Include="$(TerrainBuildDirectory)/UnphasedTerrain.dll;$(TerrainBuildDirectory)/Unphased.Wgpu.2553D71226C96F97.dll;$(TerrainBuildDirectory)/Terrain-NOTICES.txt"
              Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

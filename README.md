@@ -69,7 +69,7 @@ bindings and embedded WGSL shaders. Native libraries load only when a Windows
 x64 session opens. Windows applications import `build/VulkanTerrain.targets`
 from the matching Core source checkout. The target builds the native bridge
 in `obj/terrain/<configuration>` beneath the application project, then copies
-`UnphasedTerrain.dll`, `wgpu_native-release.dll` and `Terrain-NOTICES.txt` to
+`UnphasedTerrain.dll`, `Unphased.Wgpu.2553D71226C96F97.dll` and `Terrain-NOTICES.txt` to
 the application and downstream build and publish outputs.
 
 PowerShell 7 runs `build/Build-VulkanTerrain.ps1 -Output <directory>`.

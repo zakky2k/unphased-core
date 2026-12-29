@@ -25,6 +25,6 @@
        BridgeRoot points at that build's work directory; omitted when building without it. -->
   <ItemGroup Condition="'$(BridgeRoot)' != ''">
     <None Include="$(BridgeRoot)atlas_gpu.dll" Link="atlas_gpu.dll" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(BridgeRoot)deps/wgpu/resources/wgpu_native-release.dll" Link="wgpu_native-release.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(BridgeRoot)deps/wgpu/resources/Unphased.Wgpu.2553D71226C96F97.dll" Link="Unphased.Wgpu.2553D71226C96F97.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -144,8 +144,19 @@ namespace Zakfo.Unphased.Features.atlas {
         internal static string ResolveActiveCacheFolder() => ResolveCacheFolder(InstalledFolder, PackagedFolder);
         internal static bool IsPackagedCache => StringComparer.OrdinalIgnoreCase.Equals(FolderPath, PackagedFolder);
 
-        internal static string ResolveCacheFolder(string installed, string packaged) =>
-            Directory.Exists(installed) || !Directory.Exists(packaged) ? installed : packaged;
+        internal static string ResolveCacheFolder(string installed, string packaged) {
+            if (!Directory.Exists(packaged)) return installed;
+            if (!Directory.Exists(installed)) return packaged;
+            try {
+                // A recipe may intentionally have no imagery. Only fall back for an empty folder.
+                return Directory.EnumerateFileSystemEntries(installed).Any() ? installed : packaged;
+            } catch (DirectoryNotFoundException) {
+                return packaged;
+            } catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) {
+                // Preserve the existing selection when emptiness cannot be established.
+                return installed;
+            }
+        }
 
         // WAC, Kaguya and NAC are monochrome when no global colour layer is installed.
         internal static bool HasColourPhoto => LunarLayerRecipe.Active is { } recipe ? !recipe.VectorBase : Selected(false) != null;
