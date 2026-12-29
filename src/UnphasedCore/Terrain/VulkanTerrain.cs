@@ -69,6 +69,7 @@ public sealed partial class VulkanTerrain : IDisposable
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
             throw new NotSupportedException("Vulkan acceleration requires Windows x64.");
         try {
+            WindowsGpuRuntime.Require(Path.GetDirectoryName(typeof(VulkanTerrain).Assembly.Location), Library);
             if (terrainVersion() != BridgeVersion) throw new NotSupportedException("Terrain bridge version mismatch.");
             lock (OpenGate) {
                 foreach (int integrated in AdapterOrder(Environment.GetEnvironmentVariable("UNPHASED_TERRAIN_ADAPTER"))) {

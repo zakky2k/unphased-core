@@ -40,6 +40,9 @@ sealed partial class Gpu : IDisposable {
         string Shader(string key) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(typeof(Gpu).Assembly.Location)!, key + ".wgsl"));
         int lowPower = Environment.GetEnvironmentVariable("ORRERY_LOW_POWER") == "1" ? 1 : 0;
         long start = Stopwatch.GetTimestamp();
+#if PLUGIN_DOCK
+        Zakfo.Unphased.Core.WindowsGpuRuntime.Require(Path.GetDirectoryName(typeof(Gpu).Assembly.Location), Lib + ".dll");
+#endif
         ctx = openGpu(lowPower, Shader("globe"), Shader("ship"), name);
         if (ctx == 0) throw new InvalidOperationException("WebGPU adapter or pipeline unavailable");
         try {

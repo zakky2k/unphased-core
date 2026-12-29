@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+    <Compile Include="../../WindowsGpuRuntime.cs" Link="WindowsGpuRuntime.cs" />
     <EmbeddedResource Include="SaturnRingProfile.rgba" LogicalName="Unphased.Orrery.SaturnRingProfile" />
     <None Include="../Scene/globe.wgsl;../Scene/ship.wgsl" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="SkiaSharp" Version="3.119.1" />

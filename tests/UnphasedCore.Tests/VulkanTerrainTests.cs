@@ -17,6 +17,25 @@ public class VulkanTerrainTests
         Assert.Throws<NotSupportedException>(() => VulkanTerrain.AdapterOrder("software").ToArray());
     }
 
+    [TestCase("atlas_gpu.dll")]
+    [TestCase("UnphasedTerrain.dll")]
+    public void LocalRuntimeIsRequiredEvenWhenSiblingHasAFile(string bridge)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string folder = root.CreateSubdirectory("renderer").FullName;
+            File.WriteAllText(Path.Combine(root.FullName, WindowsGpuRuntime.FileName), "sibling");
+            void Open() => WindowsGpuRuntime.Require(folder, bridge);
+            Assert.That(Assert.Throws<DllNotFoundException>(Open)!.Message, Does.Contain(bridge));
+            File.WriteAllText(Path.Combine(folder, bridge), "fixture");
+            Assert.That(Assert.Throws<DllNotFoundException>(Open)!.Message, Does.Contain("Cannot read"));
+            File.WriteAllText(Path.Combine(folder, WindowsGpuRuntime.FileName), "corrupt");
+            Assert.That(Assert.Throws<DllNotFoundException>(Open)!.Message, Does.Contain("Unexpected"));
+        }
+        finally { root.Delete(true); }
+    }
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate uint GetVersion();
 

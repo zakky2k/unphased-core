@@ -5,6 +5,14 @@ for the Unphased Nights plugin and Unphased Atlas. Both use the same Orrery
 catalogue, playback data, textures and shaders. The C# renderer and WPF dock
 host target Windows (`net8.0-windows`).
 
+## Windows runtime checks
+
+Use SDK 10.0.404 for reproducible builds. The Windows terrain and dock renderers
+check for their local bridge and verify the private wgpu runtime digest on each
+device open. A missing or mismatched local runtime follows the ordinary GPU
+unavailable path even if another renderer has loaded a matching DLL. Restore
+the complete package and reopen the affected view to retry.
+
 ## Component boundaries
 
 - `src/UnphasedCore/` — shared calculations and contracts (night calculation,
