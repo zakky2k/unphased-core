@@ -8,13 +8,4 @@ interface ISurface : IDisposable {
     void Send(string json);
     Task Capture(string path);
     Task<string> Frames();
-    const string Meter = """
-        globalThis.frameTimes=[];
-        const schedule=globalThis.requestAnimationFrame.bind(globalThis);
-        globalThis.requestAnimationFrame=callback=>schedule(t=>{
-            if(globalThis.frameTimes.length<2048)globalThis.frameTimes.push(t);
-            callback(t);
-        });
-        """;
-    const string Take = "globalThis.frameTimes.splice(0)";
 }

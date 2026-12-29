@@ -13,6 +13,15 @@ $renderer = Join-Path $work 'renderer'
 & dotnet publish $project -c Release --no-self-contained -p:WEBGPU=true "-p:BridgeRoot=$work/" -o $renderer -v:q
 if ($LASTEXITCODE) { throw 'Failed to build the private Orrery renderer.' }
 
+# The package list excludes browser scripts and private JavaScript runtimes.
+# Reject a restored dependency even when its DLL would be filtered out at staging.
+$dependencies = Get-Content -LiteralPath "$renderer/Unphased.Orrery.deps.json" -Raw | ConvertFrom-Json -AsHashtable
+foreach ($library in $dependencies.libraries.Keys) {
+    if ($library -match '^(Microsoft\.ClearScript(?:\.|/)|Newtonsoft\.Json/)') {
+        throw "Unexpected native Orrery dependency $library"
+    }
+}
+
 # Both native packages provide the same filename. Verify the actual publish
 # output so NuGet resolution changes cannot silently restore the Win32 binary.
 if ((Get-FileHash -LiteralPath "$renderer/libSkiaSharp.dll" -Algorithm SHA256).Hash -ne
@@ -26,14 +35,9 @@ if ($LASTEXITCODE -or !$packages) { throw 'Unable to locate the restored package
 $licenses = [ordered]@{
     'wgpu-native 29.0.1.1 (6aed50955d934ac36049ba8d002034841633ae02)' = "$PSScriptRoot/vendor/wgpu-native-LICENSE.txt"
     'wgpu-py 0.33.0' = "$work/deps/wgpu-0.33.0.dist-info/licenses/LICENSE"
-    'ClearScript 7.5.1.1' = "$packages/microsoft.clearscript.core/7.5.1.1/License.txt"
     'SkiaSharp 3.119.1' = "$packages/skiasharp/3.119.1/LICENSE.txt"
     'SkiaSharp.NativeAssets.NanoServer 3.119.1' = "$packages/skiasharp.nativeassets.nanoserver/3.119.1/LICENSE.txt"
     'SkiaSharp third parties' = "$packages/skiasharp.nativeassets.nanoserver/3.119.1/THIRD-PARTY-NOTICES.txt"
-    'Newtonsoft.Json 13.0.3' = "$packages/newtonsoft.json/13.0.3/LICENSE.md"
-}
-foreach ($name in 'LICENSE', 'LICENSE.v8', 'LICENSE.strongtalk', 'LICENSE.fdlibm') {
-    $licenses["V8 $name"] = "$packages/microsoft.clearscript.v8.native.win-x64/7.5.1.1/licenses/V8/$name"
 }
 $bridgeHeader = @'
 Unphased Nights native renderer — component notices
@@ -54,9 +58,8 @@ src/UnphasedCore/Orrery), released under the project's MPL-2.0 licence.
 
 Redistributed third-party components (full licence texts follow, resolved
 from the same package root and versions as the restored renderer):
-wgpu-native 29.0.1.1 (MIT, Vulkan-only build from source, wgpu-py 0.33.0 headers), ClearScript 7.5.1.1
-(MIT), V8 (BSD-3-class licences), SkiaSharp 3.119.1 (MIT), Newtonsoft.Json
-13.0.3 (MIT).
+wgpu-native 29.0.1.1 (MIT, Vulkan-only build from source), wgpu-py 0.33.0
+headers (MIT) and SkiaSharp 3.119.1 (MIT, including NanoServer assets).
 
 '@
 $notices = foreach ($name in $licenses.Keys) {

@@ -12,11 +12,9 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Entry.cs;ISurface.cs;NativeSurface.cs;Drawing.cs;Spacecraft.cs;Timings.cs;WebGpu.cs" />
-    <None Include="../Scene/adapter.js" Link="adapter.js" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="SaturnRingProfile.rgba" LogicalName="Unphased.Orrery.SaturnRingProfile" />
     <None Include="../Scene/globe.wgsl;../Scene/ship.wgsl" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <PackageReference Include="Microsoft.ClearScript.V8" Version="7.5.1.1" />
-    <PackageReference Include="Microsoft.ClearScript.V8.Native.win-x64" Version="7.5.1.1" />
     <PackageReference Include="SkiaSharp" Version="3.119.1" />
     <!-- The dock uses Skia's CPU raster surfaces. Select the matching Windows
          NanoServer binary and suppress the default Win32 native assets. -->

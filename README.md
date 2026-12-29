@@ -1,15 +1,16 @@
 # Unphased Core
 
 Unphased Core provides platform-independent .NET 8 calculations and contracts
-for the Unphased Nights plugin and Unphased Atlas. Both use the shared Orrery
-scene. The native renderer and WPF dock host target Windows (`net8.0-windows`).
+for the Unphased Nights plugin and Unphased Atlas. Both use the same Orrery
+catalogue, playback data, textures and shaders. The C# renderer and WPF dock
+host target Windows (`net8.0-windows`).
 
 ## Component boundaries
 
 - `src/UnphasedCore/` — shared calculations and contracts (night calculation,
   display formatting, terrain-shadow policy) and the shared orrery source
-  (`Orrery/Scene/` authoritative scene JavaScript + catalogue, `Orrery/Renderer/`
-  native ClearScript renderer and WPF dock host).
+  (`Orrery/Scene/` browser JavaScript, catalogue and shared shaders,
+  `Orrery/Renderer/` native C# scene, SkiaSharp renderer and WPF dock host).
 - `tests/UnphasedCore.Tests/` — the Core test suite, including night-accuracy
   golden-value gates.
 - `tests/SharedVerification/` — shared verification fixtures (viewer display
@@ -49,8 +50,17 @@ dotnet test UnphasedCore.slnx --no-build
 ```
 
 The native renderer (`src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj`) is
-Windows-only (WPF + ClearScript/V8) and is included in the solution for Windows
-builds.
+included in the solution for Windows builds. The native dock runs C# for
+scene playback and interaction. Its package keeps the full offline state
+table, SkiaSharp, Vulkan bridge and WGSL shaders. Browser scripts remain
+in the source tree and are excluded from the Windows dock payload.
+
+After editing the body constants in `Scene/scene.js` or the ring profile in
+`Scene/saturn-ring-profile.js`, run `python tools/orrery/generate_native_catalogue.py`.
+This generates `Renderer/Bodies.cs` and the embedded data-only profile
+`Renderer/SaturnRingProfile.rgba`. Check both with
+`python tools/orrery/generate_native_catalogue.py --check`.
+The [asset credits](tools/orrery/ASSETS.md) cover the shared profile.
 
 ### Windows Vulkan terrain and imagery
 
@@ -150,3 +160,10 @@ For the combined Windows Vulkan check, run
 `pwsh -File build/Build-NativeOrrery.ps1 -Output artifacts/native` followed by
 `python tools/OrreryVerification/check_scene.py --plugin-root ../unphased-nina-plugin --bridge-root artifacts/native --output artifacts/scene-check`.
 Use a fresh output directory for each run. DockCheck belongs to the plugin.
+The script checks generated inputs, exercises two dock lifetimes with the
+exact native build manifest and writes `release.log`. It then builds a
+disposable C# probe using the same renderer sources, bridge and shaders.
+Two additional dock lifetimes check the position fixtures, off-axis and
+grazing occultation cases, Jupiter shadows, Vulkan globe readback and
+frame changes during time and camera motion. See `dock.log`. The probe
+and its regression commands stay outside the release build.

@@ -1,20 +1,15 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+using System.IO;
 using System.Numerics;
 using System.Text.Json;
-#if !WEBGPU
-using OpenTK.Graphics.OpenGL4;
-#endif
 using SkiaSharp;
 using J = System.Text.Json.JsonElement;
 
 sealed partial class Gpu {
-    record Part(int Vao, int Count, int Texture, int Normal, float Metal, float Roughness, float NormalScale, bool BothSides, Vector3 Tint);
+    record Part(int MeshIndex, int Normal, float Metal, float Roughness, float NormalScale, Vector3 Tint);
     record Model(List<Part> Parts, Vector3 Center, float Radius);
     readonly Dictionary<string, Model> models = new();
-#if !WEBGPU
-    int program;
-#endif
     static Vector3 Vec(J v) => new(v[0].GetSingle(), v[1].GetSingle(), v[2].GetSingle());
     static int Number(J v, string key, int fallback = 0) => v.TryGetProperty(key, out var n) ? n.GetInt32() : fallback;
 
@@ -43,8 +38,8 @@ sealed partial class Gpu {
                 var lo = Vec(position.GetProperty("min"));
                 var hi = Vec(position.GetProperty("max"));
                 for (int corner = 0; corner < 8; corner++) {
-                    var point = Vector3.Transform(new Vector3((corner&1)==0 ? lo.X : hi.X,
-                        (corner&2)==0 ? lo.Y : hi.Y, (corner&4)==0 ? lo.Z : hi.Z), m);
+                    var point = Vector3.Transform(new Vector3((corner & 1) == 0 ? lo.X : hi.X,
+                        (corner & 2) == 0 ? lo.Y : hi.Y, (corner & 4) == 0 ? lo.Z : hi.Z), m);
                     min = Vector3.Min(min, point); max = Vector3.Max(max, point);
                 }
                 var mat = root.GetProperty("materials")[Number(prim, "material")].GetProperty("pbrMetallicRoughness");
@@ -57,7 +52,8 @@ sealed partial class Gpu {
                     var src = root.GetProperty("textures")[Number(textureInfo, "index")];
                     var image = root.GetProperty("images")[Number(src, "source")];
                     var block = root.GetProperty("bufferViews")[Number(image, "bufferView")];
-                    using var bmp = SKBitmap.Decode(bytes.AsSpan(Offset(block), Number(block, "byteLength")).ToArray());
+                    using var bmp = SKBitmap.Decode(bytes.AsSpan(Offset(block), Number(block, "byteLength")))
+                        ?? throw new InvalidDataException("Invalid spacecraft texture.");
                     using var rgba = bmp.Copy(SKColorType.Rgba8888);
                     return Texture(rgba.Width, rgba.Height, rgba.Bytes);
                 }
@@ -89,22 +85,13 @@ sealed partial class Gpu {
                         if (slot != 6) vertices[i * 8 + slot + 2] = v.Z;
                     }
                 }
-#if WEBGPU
-                int idV = meshes.Count;
-                meshes.Add(meshGpu(ctx, both ? 2 : 1, maps[texture], maps[normal], ix.count, vertices));
-#else
-                int idV = GL.GenVertexArray();
-                GL.BindVertexArray(idV);
-                GL.BindBuffer(BufferTarget.ArrayBuffer, GL.GenBuffer());
-                GL.BufferData(BufferTarget.ArrayBuffer, vertices.Length * 4, vertices, BufferUsageHint.StaticDraw);
-                for (int k = 0; k < 3; k++) {
-                    GL.VertexAttribPointer(k, k == 2 ? 2 : 3, VertexAttribPointerType.Float, false, 32, k * 12);
-                    GL.EnableVertexAttribArray(k);
-                }
-#endif
+
+                int meshIndex = meshes.Count;
+                meshes.EnsureCapacity(meshes.Count + 1);
+                meshes.Add(Mesh(both ? 2 : 1, maps[texture], maps[normal], ix.count, vertices));
                 float roughness = mat.TryGetProperty("roughnessFactor", out var rough) ? rough.GetSingle() : 1;
                 float scale = normal != 0 && nm.TryGetProperty("scale", out var ns) ? ns.GetSingle() : 1;
-                parts.Add(new(idV, ix.count, texture, normal, metal, roughness, scale, both, tint));
+                parts.Add(new(meshIndex, normal, metal, roughness, scale, tint));
             }
         }
         foreach (var n in root.GetProperty("scenes")[0].GetProperty("nodes").EnumerateArray()) Visit(n.GetInt32(), Matrix4x4.Identity);

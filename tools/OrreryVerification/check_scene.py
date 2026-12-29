@@ -1,44 +1,71 @@
 # MPL-2.0
-"""Run the shared scene checks in an isolated Windows Vulkan dock."""
+"""Exercise the shipped Windows Vulkan dock and a disposable instrumented build."""
 import argparse
-import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-SCENE = REPO / "src/UnphasedCore/Orrery/Scene"  # authoritative scene sources
-PACK = HERE.parent / "orrery"                    # tools/orrery pack: models, states, textures
+SCENE = REPO / "src/UnphasedCore/Orrery/Scene"
+RENDERER = SCENE.parent / "Renderer"
+PACK = HERE.parent / "orrery"
 
 
-def instrument(source):
-    """Expose the real scene functions to tests without shipping diagnostics."""
-    probes = HERE / "probes"
-    reference = json.loads((probes / "positions.json").read_text(encoding="utf-8"))
-    script = (probes / "scene_checks.js").read_text(encoding="utf-8")
-    script = script.replace("__POSITIONS__", json.dumps(reference))
-    # Drag rotates the maintained scene. Exercise lateral projection independently
-    # by translating the camera target in its own right/up plane before projection.
-    edits = {
-        "    bridge.postMessage({revision, state: {": "    bridge.postMessage({revision, state: {regressionStep,",
-        "  const profiles = byId('profiles');": script + "\n  const profiles = byId('profiles');",
-        "  function paintScene() {": "  function paintScene() {\n    jupiterCasters = [];",
-        "    const axes = surfaceAxes(body, point, positions.get(earth));":
-            "    if (body.name === 'Jupiter') jupiterCasters = casters.map(c => c.name).sort();\n"
-            "    const axes = surfaceAxes(body, point, positions.get(earth));",
-        "    const center = focusedPosition": "    let center = focusedPosition",
-        "    function project(point) {":
-            "    if (panOrigin) center = center.map((v, i) =>\n"
-            "      v - (80 * right[i] - 40 * up[i]) * cameraDistance / focalLength);\n"
-            "    function project(point) {",
-    }
-    for anchor, replacement in edits.items():
-        if source.count(anchor) != 1:
-            raise ValueError(f"Review scene probe anchor: {anchor}")
-        source = source.replace(anchor, replacement)
-    return source
+def hook(path, pattern, code):
+    """Fail if a production anchor changes. Never patch the checkout."""
+    source = path.read_text(encoding="utf-8")
+    updated, count = re.subn(pattern, lambda m: m[0] + code, source)
+    if count != 1:
+        raise ValueError(f"Review {path.name} probe anchor: {pattern}")
+    path.write_text(updated, encoding="utf-8")
+
+
+def instrument(output):
+    """Extend the real renderer in a disposable copy. No probes ship in the dock."""
+    renderer = output / "Renderer"
+    renderer.mkdir(parents=True)
+    for pattern in ("*.cs", "*.csproj", "*.rgba"):
+        for path in RENDERER.glob(pattern):
+            shutil.copyfile(path, renderer / path.name)
+    (output / "Scene").mkdir()
+    for name in ("globe.wgsl", "ship.wgsl"):
+        shutil.copyfile(SCENE / name, output / "Scene" / name)
+    project = renderer / "OrreryNative.csproj"
+    shutil.copyfile(HERE / "probes/SceneChecks.cs", renderer / "SceneChecks.cs")
+    commands = renderer / "Commands.cs"
+    hook(commands, r'switch\s*\(command\.GetString\(\)\)\s*\{',
+         '\ncase "regression": Regression(text!); break;')
+    hook(commands, r'state\s*=\s*new\s*\{(?=\s*utc\s*,)', 'regressionStep,')
+    scene = renderer / "Scene.cs"
+    # Drag is rotation. Translate in the camera plane to probe lateral movement separately.
+    hook(scene, r'focal\s*=\s*Min\([^;]+;', '''
+        if (panOrigin != null)
+            center -= (right * 80 - up * 40) * (depth / focal);''')
+    hook(scene, r'points\.Clear\(\);', ' jupiterCasters.Clear();')
+    hook(scene, r'shadows\.AddRange\([^;]+;', ' if (name == "Jupiter") jupiterCasters.Add(other);')
+    return project
+
+
+def run(host, option, log):
+    for folder in ("orrery", "renderer"):
+        for path in (host / folder).rglob("*"):
+            if path.suffix.lower() == ".js" or path.name.lower().startswith(("clearscript", "newtonsoft.json")):
+                raise RuntimeError(f"Unexpected native dock dependency: {path.name}")
+    result = subprocess.run([host / "DockCheck.exe", option], cwd=host, timeout=90,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    log.write_text(result.stdout, encoding="utf-8")
+    print(result.stdout)
+    result.check_returncode()
+    if (len(re.findall(r"^WebGPU .+backend=6 pipelines", result.stdout, re.M)) < 2
+            or "GPU unavailable" in result.stdout or result.stdout.count("Dock pass ") != 2):
+        raise RuntimeError("Expected two successful Vulkan dock passes")
+    if option == "--scene-regression" and (
+            result.stdout.count("Scene pass ") != 2 or
+            len(re.findall(r"^Scene GPU .+backend=6 globes [1-9]\d* readback [1-9]\d*", result.stdout, re.M)) != 2):
+        raise RuntimeError("Expected regression results with Vulkan globe readback in both passes")
 
 
 def main():
@@ -50,31 +77,34 @@ def main():
     output = args.output.resolve()
     dock = args.plugin_root.resolve() / "tools/OrreryVerification/DockCheck.csproj"
     bridge = args.bridge_root.resolve()
-    if not dock.is_file() or not (bridge / "atlas_gpu.dll").is_file():
+    if not dock.is_file() or not (bridge / "files.txt").is_file():
         parser.error("Build the native renderer and supply the matching plugin checkout")
+    subprocess.run([sys.executable, PACK / "generate_native_catalogue.py", "--check"], check=True)
     output.mkdir(parents=True)
     host = output / "host"
     options = ["-c", "Release", "--artifacts-path", output / "build", "-v:q"]
     subprocess.run(["dotnet", "build", dock, *options, "-o", host], check=True)
-    subprocess.run(["dotnet", "publish", REPO / "src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj",
-                    *options, "--no-self-contained", "-p:WEBGPU=true", f"-p:BridgeRoot={bridge}/", "-o", host / "renderer"], check=True)
     assets = host / "orrery"
     assets.mkdir()
     for name in ("states.bin", "models.bin", "glyphs.png", "earth-blue-marble.jpg"):
         shutil.copyfile(PACK / name, assets / name)
-    for name in ("catalogue.json", "saturn-ring-profile.js"):
-        shutil.copyfile(SCENE / name, assets / name)
-    source = (SCENE / "scene.js").read_text(encoding="utf-8")
-    (assets / "scene.js").write_text(instrument(source), encoding="utf-8")
-    result = subprocess.run([host / "DockCheck.exe", "--scene-regression"], cwd=host,
-                            timeout=90,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    (output / "dock.log").write_text(result.stdout, encoding="utf-8")
-    print(result.stdout)
-    result.check_returncode()
-    if (len(re.findall(r"^WebGPU .+backend=6 pipelines", result.stdout, re.M)) < 2
-            or "GPU unavailable" in result.stdout or result.stdout.count("Scene pass ") != 2):
-        raise RuntimeError("Expected two successful Vulkan dock passes")
+    shutil.copyfile(SCENE / "catalogue.json", assets / "catalogue.json")
+    # Use the exact manifest from the release build for the first two dock lifetimes.
+    (host / "renderer").mkdir()
+    for line in (bridge / "files.txt").read_text(encoding="utf-8-sig").splitlines():
+        source, relative = line.split("|")
+        if relative != "renderer/" + Path(source).name:
+            raise ValueError(f"Unexpected renderer manifest entry: {relative}")
+        shutil.copyfile(source, host / relative)
+    run(host, "--require-bridge", output / "release.log")
+
+    probe = output / "probe"
+    shutil.copytree(host, probe, ignore=shutil.ignore_patterns("renderer"))
+    shutil.copyfile(HERE / "probes/positions.json", probe / "positions.json")
+    project = instrument(output / "instrumented")
+    subprocess.run(["dotnet", "publish", project, *options, "--no-self-contained",
+                    "-p:WEBGPU=true", f"-p:BridgeRoot={bridge}/", "-o", probe / "renderer"], check=True)
+    run(probe, "--scene-regression", output / "dock.log")
 
 
 if __name__ == "__main__":

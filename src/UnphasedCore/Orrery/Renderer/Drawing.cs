@@ -1,171 +1,235 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-using Microsoft.ClearScript.JavaScript;
-using SkiaSharp;
-using J = System.Text.Json.JsonElement;
 using System.Text.Json;
-using System.Runtime.InteropServices;
+using System.IO;
+using SkiaSharp;
+using static System.Math;
 
-// Small Canvas2D adapter for operations actually used by the dock.
-sealed class Drawing : IDisposable {
-    readonly Dictionary<int, SKBitmap> images = new();
-    // Canvas sources stay valid until their next write. In particular the 1024² ring
-    // profile is unchanged across front/back projection, shadow clips and playback.
-    readonly Dictionary<int, SKImage> snapshots = new();
-    void Invalidate(int id) {
-        if (snapshots.Remove(id, out var image)) image.Dispose();
-    }
-    readonly Dictionary<int, SKCanvas> canvases = new();
-    readonly SKPath path = new();
-    readonly SKTypeface face = SKTypeface.FromFamilyName("Segoe UI");
-    readonly SKFont font;
-    public Drawing() { font = new(face, 12); }
-    public double Measure(string s) => font.MeasureText(s);
-    public SKBitmap Get(int id) => images[id];
-    public void Drop(int id) {
-        Invalidate(id);
-        if (canvases.Remove(id, out var c)) c.Dispose();
-        if (images.Remove(id, out var b)) b.Dispose();
-    }
-    SKBitmap Ensure(int id, int w, int h) {
-        Invalidate(id);
-        if (images.TryGetValue(id, out var bmp) && bmp.Width == w && bmp.Height == h) return bmp;
-        Drop(id);
-        if (w <= 0 || h <= 0 || w > 16384 || h > 16384) throw new ArgumentOutOfRangeException();
-        return images[id] = new SKBitmap(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
-    }
-    public string Decode(int id, IArrayBufferView bytes) {
-        using var img = SKBitmap.Decode(bytes.GetBytes()) ?? throw new InvalidDataException();
-        var bmp = Ensure(id, img.Width, img.Height);
-        using var canvas = new SKCanvas(bmp);
-        canvas.DrawBitmap(img, 0, 0);
-        return $"[{img.Width},{img.Height}]";
-    }
-    public void Pixels(int id, IArrayBufferView data) {
-        var bytes = Get(id).Bytes;
-        data.WriteBytes(bytes, 0, (ulong)bytes.Length, 0);
-    }
-    public void Upload(int id, int w, int h, IArrayBufferView data) {
-        var bytes = data.GetBytes();
-        for (int i = 0; i < bytes.Length; i += 4) {
-            int a = bytes[i + 3];
-            if (a == 255) continue;
-            for (int j = 0; j < 3; j++) bytes[i + j] = (byte)((bytes[i + j] * a + 127) / 255);
+internal sealed partial class Painter : IDisposable {
+    readonly byte[] assets;
+    readonly JsonElement offsets, widths;
+    readonly string folder;
+    readonly Gpu? gpu;
+    bool failed;
+    public bool Accelerated => gpu != null && !failed;
+    public bool Shadows { get; set; } = true;
+    public bool Moving { get; set; }
+    public double Yaw { get; set; }
+    public double Pitch { get; set; }
+    public double PixelRatio { get; set; } = 1;
+    public long UploadBytes => gpu?.UploadBytes ?? 0;
+    public long ReadbackBytes => gpu?.ReadbackBytes ?? 0;
+    public int GpuGlobes => gpu?.GpuGlobes ?? 0;
+    public int GpuShips => gpu?.GpuShips ?? 0;
+    public int CpuGlobes { get; private set; }
+    public string Adapter => gpu?.Adapter ?? "";
+    public string FallbackReason { get; private set; } = "";
+
+    public Painter(string folder, bool software) {
+        this.folder = folder;
+        assets = File.ReadAllBytes(Path.Combine(folder, "models.bin"));
+        var doc = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(folder, "catalogue.json")));
+        offsets = doc.GetProperty("assets");
+        widths = doc.GetProperty("jpegWidths");
+        if (software) {
+            FallbackReason = "CPU requested";
+            return;
         }
-        Put(id, w, h, bytes);
-    }
-    public void Put(int id, int w, int h, byte[] bytes) {
-        var b = Ensure(id, w, h);
-        if (bytes.Length != b.ByteCount) throw new InvalidDataException();
-        Marshal.Copy(bytes, 0, b.GetPixels(), bytes.Length);
-        b.NotifyPixelsChanged();
-    }
-    static SKColor Color(J j) {
-        string s = j.GetString()!;
-        return SKColor.Parse(s.Length == 9 ? "#" + s[7..] + s[1..7] : s);
-    }
-    static void Shape(SKPath p, J a) {
-        float F(int i) => a[i].GetSingle();
-        switch (a[0].GetString()) {
-            case "beginPath": p.Reset(); break;
-            case "moveTo": p.MoveTo(F(1), F(2)); break;
-            case "lineTo": p.LineTo(F(1), F(2)); break;
-            case "closePath": p.Close(); break;
-            case "rect": p.AddRect(SKRect.Create(F(1), F(2), F(3), F(4))); break;
-            case "arc": p.AddCircle(F(1), F(2), F(3)); break;
-            case "ellipse":
-                using (var oval = new SKPath()) {
-                    var rect = new SKRect(-F(3), -F(4), F(3), F(4));
-                    if (F(7) - F(6) > 6.28) oval.AddOval(rect);
-                    else oval.AddArc(rect, F(6) * 180 / MathF.PI, (F(7) - F(6)) * 180 / MathF.PI);
-                    oval.Transform(SKMatrix.CreateRotation(F(5)));
-                    p.AddPath(oval, F(1), F(2));
-                }
-                break;
-            default: throw new InvalidDataException(a.ToString());
+        try {
+            gpu = new Gpu(assets, offsets);
+        }
+        catch (Exception e) when (Unavailable(e)) {
+            Fail(e);
         }
     }
-#if WEBGPU && !PLUGIN_DOCK
-    public Gpu? Projector;
-#endif
-    public void Paint(int id, int w, int h, string json) {
-        var start = System.Diagnostics.Stopwatch.GetTimestamp();
-        var bmp = Ensure(id, w, h);
-        if (!canvases.TryGetValue(id, out var c)) canvases[id] = c = new(bmp);
-        using var commands = JsonDocument.Parse(json);
-        using var ink = new SKPaint { IsAntialias = true };
-        foreach (var a in commands.RootElement.EnumerateArray()) {
-            float F(int i) => a[i].GetSingle();
-            var op = a[0].GetString()!;
-            switch (op) {
-                case "clearRect": c.Clear(SKColors.Transparent); break;
-                case "save": c.Save(); break;
-                case "restore": c.Restore(); break;
-                case "transform":
-                case "setTransform":
-                    var m = new SKMatrix(F(1), F(3), F(5), F(2), F(4), F(6), 0, 0, 1);
-                    if (op == "transform") c.Concat(m); else c.SetMatrix(m);
-                    break;
-                case "clip":
-                    if (a[1].ValueKind == JsonValueKind.Null) c.ClipPath(path, antialias: true);
-                    else {
-                        using var p = new SKPath();
-                        foreach (var step in a[1].EnumerateArray()) Shape(p, step);
-                        if (a[2].GetBoolean()) p.FillType = SKPathFillType.EvenOdd;
-                        c.ClipPath(p, antialias: true);
-                    }
-                    break;
-                case "image":
-                    var img = Get(a[2].GetInt32());
-                    int k = a.GetArrayLength() == 11 ? 7 : 3;
-                    var src = k == 7 ? SKRect.Create(F(3), F(4), F(5), F(6)) : SKRect.Create(img.Width, img.Height);
-                    var dst = a.GetArrayLength() == 5 ? SKRect.Create(F(k), F(k + 1), img.Width, img.Height) : SKRect.Create(F(k), F(k + 1), F(k + 2), F(k + 3));
-                    using (var paint = new SKPaint()) {
-                        var filter = a[1].GetString()!;
-                        if (filter.StartsWith("brightness(")) {
-                            float v = float.Parse(filter[11..^1], System.Globalization.CultureInfo.InvariantCulture);
-                            using var cf = SKColorFilter.CreateColorMatrix([v, 0, 0, 0, 0, 0, v, 0, 0, 0, 0, 0, v, 0, 0, 0, 0, 0, 1, 0]);
-                            paint.ColorFilter = cf;
-                        }
-                        int source = a[2].GetInt32();
-                        if (!snapshots.TryGetValue(source, out var picture))
-                            snapshots[source] = picture = SKImage.FromBitmap(img);
-#if WEBGPU && !PLUGIN_DOCK
-                        if (filter.StartsWith("brightness(") && img.Width == 1024 && img.Height == 1024 &&
-                            Projector?.Ring(c, picture, img, dst, paint, w, h) == true) break;
-#endif
-                        c.DrawImage(picture, src, dst, new SKSamplingOptions(SKFilterMode.Linear), paint);
-                    }
-                    break;
-                case "stroke":
-                case "fill":
-                case "strokeText":
-                case "fillText":
-                case "fillRect":
-                    ink.Reset(); ink.IsAntialias = true;
-                    ink.Style = op.StartsWith("stroke") ? SKPaintStyle.Stroke : SKPaintStyle.Fill;
-                    ink.StrokeWidth = F(2);
-                    if (a[3].GetArrayLength() > 0) {
-                        using var dash = SKPathEffect.CreateDash(a[3].Deserialize<float[]>()!, 0);
-                        ink.PathEffect = dash;
-                    }
-                    if (a[1].ValueKind == JsonValueKind.String) ink.Color = Color(a[1]);
-                    else {
-                        var g = a[1]; var stops = g.GetProperty("stops").EnumerateArray().ToArray();
-                        using var gradient = SKShader.CreateRadialGradient(new(g.GetProperty("x").GetSingle(), g.GetProperty("y").GetSingle()), g.GetProperty("r").GetSingle(), stops.Select(s => Color(s[1])).ToArray(), stops.Select(s => s[0].GetSingle()).ToArray(), SKShaderTileMode.Clamp);
-                        ink.Shader = gradient;
-                    }
-                    if (op == "fillRect") c.DrawRect(F(4), F(5), F(6), F(7), ink);
-                    else if (op.EndsWith("Text")) c.DrawText(a[4].GetString(), F(5), F(6) + 4, SKTextAlign.Left, font, ink);
-                    else c.DrawPath(path, ink);
-                    break;
-                default: Shape(path, a); break;
+
+    static bool Unavailable(Exception e) => e is DllNotFoundException or EntryPointNotFoundException
+        or BadImageFormatException or InvalidOperationException or IOException or UnauthorizedAccessException
+        or OutOfMemoryException;
+
+    // A failed device cannot be used again. The current paint continues on CPU,
+    // preserving the scene and camera. Reopening the dock can try a new device.
+    void Fail(Exception e) {
+        failed = true;
+        FallbackReason = e.GetType().Name + " " + e.Message;
+        Console.WriteLine("GPU unavailable: " + FallbackReason);
+        gpu?.Dispose();
+    }
+
+    public void Dispose() {
+        failed = true;
+        gpu?.Dispose();
+        rings?.Dispose();
+        glyphs?.Dispose();
+        earth?.Dispose();
+        surfaces.Clear();
+        materials.Clear();
+        sphereNormals.Clear();
+    }
+
+    sealed record Map(int Key, int Width, int Height, byte[] Data) {
+        public long Last;
+    }
+    readonly Dictionary<string, Map> surfaces = new();
+    readonly Dictionary<int, Map> materials = new();
+    const int SurfaceBudget = 64 * 1024 * 1024;
+
+    long stamp, lastFrame;
+    int key;
+
+    Map Surface(string name, JsonElement entry) {
+        if (!surfaces.TryGetValue(name, out var map)) {
+            using var b = SKBitmap.Decode(assets.AsSpan(entry[0].GetInt32(), entry[1].GetInt32())) ?? throw new InvalidDataException(name);
+            if (b.Width != widths.GetProperty(name).GetInt32() || b.Height * 2 != b.Width) throw new InvalidDataException(name);
+            using var rgba = b.Copy(SKColorType.Rgba8888);
+            surfaces[name] = map = new(++key, b.Width, b.Height, rgba.Bytes);
+        }
+        map.Last = ++stamp;
+        return map;
+    }
+
+    // Retain every visible texture until the next complete frame to avoid
+    // re-decoding two simultaneous close-up bodies on alternate draws.
+    public void EndFrame() {
+        long bytes = surfaces.Values.Sum(x => (long)x.Data.Length);
+        if (bytes > SurfaceBudget) {
+            foreach (var pair in surfaces.OrderBy(p => p.Value.Last).ToArray()) {
+                if (bytes <= SurfaceBudget || pair.Value.Last > lastFrame) break;
+                if (Accelerated) gpu!.Forget(pair.Value.Key);
+                surfaces.Remove(pair.Key);
+                bytes -= pair.Value.Data.Length;
             }
         }
-        Timings.Paint(start);
+        lastFrame = stamp;
     }
-    public void Dispose() {
-        foreach (var id in images.Keys.ToArray()) Drop(id);
-        path.Dispose(); font.Dispose(); face.Dispose();
+
+    static readonly SKSamplingOptions linear = new(SKFilterMode.Linear);
+    static void Blit(SKCanvas canvas, SKRect dest, int size, ReadOnlySpan<byte> pixels) {
+        using var tile = new SKBitmap(size, size, SKColorType.Rgba8888, SKAlphaType.Premul);
+        pixels.CopyTo(tile.GetPixelSpan());
+        PaintTile(canvas, dest, tile);
+    }
+
+    static void PaintTile(SKCanvas canvas, SKRect dest, SKBitmap tile) {
+        tile.NotifyPixelsChanged();
+        using var image = SKImage.FromBitmap(tile);
+        canvas.DrawImage(image, SKRect.Create(tile.Width, tile.Height), dest, linear);
+    }
+
+    static void Locator(SKCanvas c, double x, double y, string name) {
+        using var p = new SKPaint { IsAntialias = true, Color = SKColor.Parse(Bodies.Color(name)) };
+        c.DrawRect((float)(x - 1), (float)(y - 1), 2, 2, p);
+    }
+
+    // Each globe receives four view-space vectors (east/north/prime/light)
+    // and a five-element record (delta XYZ, radius, penumbra) per caster.
+    // The scene resolves all vectors at the requested time before painting.
+    public void Draw(SKCanvas canvas, string name, double x, double y, double radius,
+                     double[] angles, double[] shadows, double timeMs) {
+        if (radius < 1.3) {
+            Locator(canvas, x, y, name);
+            return;
+        }
+        if (angles.Length != 12 || shadows.Length % 5 != 0) throw new InvalidDataException(name);
+        if (!Shadows) shadows = [];
+        var dest = SKRect.Create((float)(x - radius), (float)(y - radius), (float)(radius * 2), (float)(radius * 2));
+        double diameter = radius * 2 * Min(PixelRatio, 2);
+        if (Bodies.Layer(name) == "voyager") {
+            if (radius >= 11 && Accelerated) {
+                string family = name switch {
+                    "Voyager 1" or "Voyager 2" => "Voyager",
+                    "Pioneer 10" or "Pioneer 11" => "Pioneer",
+                    _ => name
+                };
+                int size = (int)Clamp(Ceiling(diameter), 32, Moving ? 192 : 512);
+                try {
+                    Blit(canvas, dest, size, gpu!.Ship(family, size, angles));
+                    return;
+                }
+                catch (Exception e) when (Unavailable(e)) {
+                    Fail(e);
+                }
+            }
+            // The software path uses the same locator as a distant spacecraft.
+            Locator(canvas, x, y, name);
+            return;
+        }
+        if (name == "Saturn") Ring(canvas, x, y, radius, angles, false);
+        PaintGlobe(canvas, dest, name, radius, diameter, angles, shadows);
+        if (name == "Saturn") Ring(canvas, x, y, radius, angles, true);
+    }
+
+    void PaintGlobe(SKCanvas canvas, SKRect dest, string name, double radius, double diameter,
+                    double[] angles, double[] shadows) {
+        var shape = Shape(name);
+        bool original = offsets.TryGetProperty(name, out var offset);
+        var map = original ? Surface(name, offset) : Illustrate(Bodies.Layer(name) switch {
+            "comet" => 2,
+            "belt" => 0,
+            _ => 1
+        });
+        // globe.wgsl supports textured spheres with up to four eclipse casters.
+        if (Accelerated && original && shape.Item1 == 0 && radius >= 8 && shadows.Length <= 20) {
+            int size = (int)Min(768, Ceiling(diameter));
+            try {
+                var pixels = gpu!.Sphere(map.Key, size, map.Width, map.Height, map.Data, angles, shadows, name == "Sun");
+                Blit(canvas, dest, size, pixels);
+                return;
+            }
+            catch (Exception e) when (Unavailable(e)) {
+                Fail(e);
+            }
+        }
+        int resolution = 32;
+        while (resolution < Min(diameter, Moving ? 128 : 512)) resolution *= 2;
+        using var tile = new SKBitmap(resolution, resolution, SKColorType.Rgba8888, SKAlphaType.Premul);
+        Shade(name, map, angles, shadows, shape, !original, resolution, tile.GetPixelSpan());
+        PaintTile(canvas, dest, tile);
+        CpuGlobes++;
+    }
+
+    SKImage? glyphs, earth, rings;
+    static SKImage DecodeGlyph(string path) {
+        using var img = SKBitmap.Decode(File.ReadAllBytes(path)) ?? throw new InvalidDataException(path);
+        using var rgba = new SKBitmap(img.Width, img.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(rgba);
+        canvas.DrawBitmap(img, 0, 0);
+        return SKImage.FromBitmap(rgba);
+    }
+
+    public void Glyph(SKCanvas canvas, string name, double x, double y, double radius) {
+        if (radius < 1.3) { Locator(canvas, x, y, name); return; }
+        var src = name switch {
+            "Earth" => SKRect.Create(28, 138, 355, 362),
+            "Sun" => SKRect.Create(9, 76, 247, 247),
+            "Moon" => SKRect.Create(269, 84, 229, 228),
+            "Mercury" => SKRect.Create(516, 84, 220, 227),
+            "Venus" => SKRect.Create(755, 84, 225, 228),
+            "Mars" => SKRect.Create(1005, 83, 235, 232),
+            "Jupiter" => SKRect.Create(11, 380, 242, 244),
+            "Saturn" => SKRect.Create(256, 409, 254, 174),
+            "Uranus" => SKRect.Create(511, 382, 231, 235),
+            "Neptune" => SKRect.Create(753, 383, 224, 235),
+            _ => default
+        };
+        if (src.Width == 0) {
+            using var ink = new SKPaint { Color = SKColor.Parse(Bodies.Color(name)), IsAntialias = true };
+            using var filled = new SKPath();
+            filled.AddCircle((float)x, (float)y, (float)radius);
+            canvas.DrawPath(filled, ink);
+            return;
+        }
+        if (name == "Earth") {
+            earth ??= DecodeGlyph(Path.Combine(folder, "earth-blue-marble.jpg"));
+            using var clip = new SKPath();
+            clip.AddCircle((float)x, (float)y, (float)radius);
+            using var holder = new SKAutoCanvasRestore(canvas, true);
+            canvas.ClipPath(clip, antialias: true);
+            canvas.DrawImage(earth, src, SKRect.Create((float)(x - radius), (float)(y - radius), (float)(radius * 2), (float)(radius * 2)), linear);
+            return;
+        }
+        glyphs ??= DecodeGlyph(Path.Combine(folder, "glyphs.png"));
+        double scale = radius / (name == "Saturn" ? src.Height : Max(src.Width, src.Height)), w = src.Width * scale, h = src.Height * scale;
+        canvas.DrawImage(glyphs, src, SKRect.Create((float)(x - w), (float)(y - h), (float)(w * 2), (float)(h * 2)), linear);
     }
 }
