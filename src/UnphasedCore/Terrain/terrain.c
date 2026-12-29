@@ -10,26 +10,20 @@
 #else
 #define API __attribute__((visibility("default")))
 #endif
-// WebGPU exposes the PCI ID and adapter class but no Vulkan handle. Query the
-// process heap budget from the system loader and reject ambiguous matches.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
 #define VK_NO_PROTOTYPES
 #include <vulkan/vulkan_core.h>
 
-// Some integrated drivers report zero process usage from an independent
-// Vulkan instance. Keep an allocation floor across terrain and photo sessions.
+// Keep an allocation floor even when the driver reports zero usage.
 // Conservatively combine all devices of each requested hardware class.
 static _Atomic(uint64_t) resident[2];
 
 typedef struct {
     int integrated;
     uint64_t held;
-    HMODULE loader;
-    VkInstance instance;
     VkPhysicalDevice gpu;
-    PFN_vkDestroyInstance destroy;
     PFN_vkGetPhysicalDeviceMemoryProperties2 query;
 } Memory;
 
@@ -46,39 +40,32 @@ static int supportsBudget(PFN_vkEnumerateDeviceExtensionProperties list, VkPhysi
     return supported;
 }
 
-static int budgetAdapter(Memory *m,uint32_t vendor,uint32_t device,int lowPower) {
-    m->integrated=!!lowPower;
-    m->loader=LoadLibraryExW(L"vulkan-1.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if(!m->loader) return 0;
-    #define LOAD_VK(name) (PFN_##name)GetProcAddress(m->loader,#name)
-    PFN_vkCreateInstance create=LOAD_VK(vkCreateInstance);
-    PFN_vkEnumeratePhysicalDevices enumerate=LOAD_VK(vkEnumeratePhysicalDevices);
-    PFN_vkGetPhysicalDeviceProperties properties=LOAD_VK(vkGetPhysicalDeviceProperties);
-    PFN_vkEnumerateDeviceExtensionProperties list=LOAD_VK(vkEnumerateDeviceExtensionProperties);
-    m->destroy=LOAD_VK(vkDestroyInstance);
-    m->query=LOAD_VK(vkGetPhysicalDeviceMemoryProperties2);
-    #undef LOAD_VK
-    if(!create || !enumerate || !properties || !list || !m->destroy || !m->query) return 0;
-    VkApplicationInfo app={.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO,.apiVersion=VK_API_VERSION_1_1};
-    VkInstanceCreateInfo desc={.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,.pApplicationInfo=&app};
-    VkInstance instance;
-    if(create(&desc,NULL,&instance)!=VK_SUCCESS) return 0;
-    m->instance=instance;
-    uint32_t count=0;
-    if(enumerate(instance,&count,NULL)!=VK_SUCCESS || !count) return 0;
-    VkPhysicalDevice *devices=calloc(count,sizeof(*devices));
-    if(!devices) return 0;
+// Private ABI of the paired Vulkan runtime. Borrow both handles from the
+// retained adapter. Never recreate the instance or infer identity from PCI IDs.
+extern PFN_vkGetInstanceProcAddr wgpuAdapterGetVulkanBudgetSource(
+    WGPUAdapter adapter,VkInstance *instance,VkPhysicalDevice *gpu);
+
+static int budgetAdapter(Memory *m,WGPUAdapter adapter,uint32_t vendor,uint32_t device,int lowPower) {
+    VkInstance instance=NULL;
+    VkPhysicalDevice gpu=NULL;
+    PFN_vkGetInstanceProcAddr get=wgpuAdapterGetVulkanBudgetSource(adapter,&instance,&gpu);
+    if(!get || !instance || !gpu) return 0;
+    PFN_vkGetPhysicalDeviceProperties properties=(PFN_vkGetPhysicalDeviceProperties)
+        get(instance,"vkGetPhysicalDeviceProperties");
+    PFN_vkEnumerateDeviceExtensionProperties list=(PFN_vkEnumerateDeviceExtensionProperties)
+        get(instance,"vkEnumerateDeviceExtensionProperties");
+    PFN_vkGetPhysicalDeviceMemoryProperties2 query=(PFN_vkGetPhysicalDeviceMemoryProperties2)
+        get(instance,"vkGetPhysicalDeviceMemoryProperties2");
+    if(!properties || !list || !query) return 0;
+    VkPhysicalDeviceProperties props;
+    properties(gpu,&props);
     VkPhysicalDeviceType type=lowPower?VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU:VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
-    if(enumerate(instance,&count,devices)==VK_SUCCESS)
-        for(uint32_t i=0;i<count;i++) {
-            VkPhysicalDeviceProperties props;
-            properties(devices[i],&props);
-            if(props.vendorID!=vendor || props.deviceID!=device) continue;
-            if(m->gpu || props.deviceType!=type) { m->gpu=NULL; break; }
-            m->gpu=devices[i];
-        }
-    free(devices);
-    return m->gpu && supportsBudget(list,m->gpu);
+    if(props.vendorID!=vendor || props.deviceID!=device || props.deviceType!=type ||
+       !supportsBudget(list,gpu)) return 0;
+    m->integrated=!!lowPower;
+    m->gpu=gpu;
+    m->query=query;
+    return 1;
 }
 
 // Never pool budgets. Select the local heap used for GPU-only buffer storage,
@@ -183,8 +170,6 @@ static void releaseBuffer(Context *c,WGPUBuffer b) {
 
 API void closeTerrain(Context *c){
     if (!c) return;
-    if(c->memory.instance) c->memory.destroy(c->memory.instance,NULL);
-    if(c->memory.loader) FreeLibrary(c->memory.loader);
     for(int i=0;i<2;i++)if(c->pipes[i])wgpuComputePipelineRelease(c->pipes[i]);
     for(int i=0;i<3;i++)if(c->grid[i])wgpuBufferRelease(c->grid[i]);
     for(int i=0;i<4;i++)if(c->params[i])wgpuBufferRelease(c->params[i]);
@@ -230,7 +215,7 @@ API Context *openTerrain(int lowPower,int lunar,size_t bytes,const char* code,ch
 
     int match=info.backendType==opt.backendType && info.adapterType==(lowPower?WGPUAdapterType_IntegratedGPU:WGPUAdapterType_DiscreteGPU);
     c->vendor=info.vendorID;
-    if(match) match=budgetAdapter(&c->memory,info.vendorID,info.deviceID,lowPower);
+    if(match) match=budgetAdapter(&c->memory,c->adapter,info.vendorID,info.deviceID,lowPower);
     wgpuAdapterInfoFreeMembers(info);
     if(!match || !fits(c,bytes))goto fail;
     WGPUDeviceDescriptor req=WGPU_DEVICE_DESCRIPTOR_INIT;

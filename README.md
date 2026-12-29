@@ -130,7 +130,16 @@ Both session types try a discrete Vulkan adapter first and then an
 integrated adapter if the first is unavailable. Set
 `UNPHASED_TERRAIN_ADAPTER` to `discrete` or `integrated` to require one
 hardware class. An invalid preference disables acceleration.
-Vulkan VK_EXT_memory_budget supplies local heap telemetry. The bridge counts its own resident allocations as a lower bound and also checks system headroom on integrated devices. Ambiguous devices, more than 512 MiB of
+On Windows x64, ship the terrain bridge together with the matching
+wgpu-native DLL. Its private `wgpuAdapterGetVulkanBudgetSource` export
+borrows the selected Vulkan physical device, instance and dispatch function
+for the lifetime of the retained adapter. Identical PCI IDs can occur in
+remote sessions and on machines with multiple GPUs. The bridge checks the
+vendor, device and class and queries `VK_EXT_memory_budget` on that exact
+handle. It never picks a device by enumeration order or pools heap budgets.
+The bridge counts its own resident allocations as a lower bound and also
+checks system headroom on integrated devices. Missing or inconsistent
+identity, unavailable or ambiguous heap telemetry, more than 512 MiB of
 terrain, more than nine million output pixels or allocations exceeding 75%
 of the current local budget with a 128 MiB reserve cause the host to fall
 back to CPU. Device errors invalidate the session.

@@ -4,7 +4,7 @@
 param([Parameter(Mandatory)][string]$WorkDirectory)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$runtimeSha256 = '4D4A3D678AA9C2A021EC1B79686A2B707C15A82045B5AA40A3BFD8D61D0D887A'
+$runtimeSha256 = '2553D71226C96F97AED09D899FE9D530FFAB726187C5D2C0BA87228901968BD6'
 $name = 'wgpu_native-release.dll'
 $target = Join-Path $WorkDirectory "deps/wgpu/resources/$name"
 $cache = Join-Path $env:LOCALAPPDATA "Unphased/Native/$($runtimeSha256.Substring(0,16))"
@@ -53,6 +53,33 @@ function New-VulkanRuntime {
         'handle_error(&device.as_ref().unwrap().error_sink, cause, None, "wgpuDevicePoll"); false')
     [IO.File]::WriteAllText($lib, $code)
     Assert-Digest $lib '554D1C6456604A533A1A766ACFBDCA4F2123A6FD36381350F31FEBE5906734B1'
+
+    # Borrow the actual Vulkan handles and their dispatch, never a second instance.
+    $bridge = @'
+
+// Private Windows x64 ABI. Both dispatchable ash handles are transparent
+// pointers. The caller retains the adapter and must never destroy the handles.
+#[no_mangle]
+pub unsafe extern "C" fn wgpuAdapterGetVulkanBudgetSource(
+    adapter: native::WGPUAdapter,
+    instance: *mut *mut std::ffi::c_void,
+    physical: *mut *mut std::ffi::c_void,
+) -> *const std::ffi::c_void {
+    let absent = std::ptr::null();
+    let Some(a) = adapter.as_ref() else { return absent };
+    if instance.is_null() || physical.is_null() { return absent; }
+    let Some(vk) = a.context.adapter_as_hal::<hal::api::Vulkan>(a.id) else { return absent };
+    let shared = vk.shared_instance();
+    // Require Vulkan 1.1 for core memory-properties2 dispatch.
+    if shared.instance_api_version() < ((1 << 22) | (1 << 12)) { return absent; }
+    *instance = std::mem::transmute(shared.raw_instance().handle());
+    *physical = std::mem::transmute(vk.raw_physical_device());
+    shared.entry().static_fn().get_instance_proc_addr as *const std::ffi::c_void
+}
+'@
+    [IO.File]::AppendAllText($lib, $bridge.Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
+
+    Assert-Digest $lib '28746F71A915064F6C4810C8811818A663A0C21FA07F115B208ED0A367527BCB'
 
     # Private toolchain, no global Rust installation or changes to the user PATH.
     $env:CARGO_HOME = "$PWD/cargo"

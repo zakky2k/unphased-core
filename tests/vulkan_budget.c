@@ -7,7 +7,6 @@
 #include <assert.h>
 #include <stdint.h>
 
-static FARPROC lookup(const char *name);
 static int failAllocation, hostAvailable = 1;
 static uint64_t physical, commit;
 static BOOL hostStatus(MEMORYSTATUSEX *s) {
@@ -18,9 +17,6 @@ static BOOL hostStatus(MEMORYSTATUSEX *s) {
 static WGPUBuffer allocate(const WGPUBufferDescriptor *desc) {
     return failAllocation ? NULL : (WGPUBuffer)(uintptr_t)desc->size;
 }
-#define LoadLibraryExW(...) ((HMODULE)1)
-#define GetProcAddress(module, name) lookup(name)
-#define FreeLibrary(module) ((void)0)
 #define GlobalMemoryStatusEx hostStatus
 #define wgpuDeviceCreateBuffer(device, desc) allocate(desc)
 #define wgpuBufferGetSize(buffer) ((uint64_t)(uintptr_t)(buffer))
@@ -30,21 +26,8 @@ static WGPUBuffer allocate(const WGPUBufferDescriptor *desc) {
 #define MiB (1ull << 20)
 static VkPhysicalDeviceMemoryProperties heaps;
 static uint64_t budgets[2], driverUsage;
-static unsigned devices = 1;
-static int extension = 1, enumerationError, integrated;
-
-static VKAPI_ATTR VkResult VKAPI_CALL createInstance(const VkInstanceCreateInfo *info,
-        const VkAllocationCallbacks *allocator, VkInstance *instance) {
-    *instance = (VkInstance)1;
-    return VK_SUCCESS;
-}
-static VKAPI_ATTR void VKAPI_CALL destroyInstance(VkInstance instance, const VkAllocationCallbacks *allocator) {}
-static VKAPI_ATTR VkResult VKAPI_CALL enumerateDevices(VkInstance instance, uint32_t *count, VkPhysicalDevice *list) {
-    if (enumerationError) return VK_ERROR_INITIALIZATION_FAILED;
-    if (list) for (unsigned i = 0; i < devices; ++i) list[i] = (VkPhysicalDevice)(uintptr_t)(i+1);
-    *count = devices;
-    return VK_SUCCESS;
-}
+static VkPhysicalDevice selected = (VkPhysicalDevice)2;
+static int extension = 1, missingDispatch, integrated, missingSource, missingInstance;
 static VKAPI_ATTR void VKAPI_CALL properties(VkPhysicalDevice device, VkPhysicalDeviceProperties *out) {
     out->vendorID = 10;
     out->deviceID = 20;
@@ -61,22 +44,26 @@ static VKAPI_ATTR void VKAPI_CALL query(VkPhysicalDevice device, VkPhysicalDevic
     assert(info->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT);
     out->memoryProperties = heaps;
     for (int i = 0; i < 2; i++) {
-        info->heapBudget[i] = budgets[i];
+        info->heapBudget[i] = device == (VkPhysicalDevice)2 ? budgets[i]/2 : budgets[i];
         info->heapUsage[i] = driverUsage;
     }
 }
-static FARPROC lookup(const char *name) {
-    if (!strcmp(name, "vkCreateInstance")) return (FARPROC)createInstance;
-    if (!strcmp(name, "vkDestroyInstance")) return (FARPROC)destroyInstance;
-    if (!strcmp(name, "vkEnumeratePhysicalDevices")) return (FARPROC)enumerateDevices;
-    if (!strcmp(name, "vkGetPhysicalDeviceProperties")) return (FARPROC)properties;
-    if (!strcmp(name, "vkEnumerateDeviceExtensionProperties")) return (FARPROC)extensions;
-    if (!strcmp(name, "vkGetPhysicalDeviceMemoryProperties2")) return (FARPROC)query;
+static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL lookup(VkInstance instance, const char *name) {
+    assert(instance == (VkInstance)3);
+    if (!strcmp(name, "vkGetPhysicalDeviceProperties")) return (PFN_vkVoidFunction)properties;
+    if (!strcmp(name, "vkEnumerateDeviceExtensionProperties")) return (PFN_vkVoidFunction)extensions;
+    if (!missingDispatch && !strcmp(name, "vkGetPhysicalDeviceMemoryProperties2")) return (PFN_vkVoidFunction)query;
     return NULL;
+}
+PFN_vkGetInstanceProcAddr wgpuAdapterGetVulkanBudgetSource(WGPUAdapter adapter, VkInstance *instance, VkPhysicalDevice *gpu) {
+    assert(adapter == (WGPUAdapter)4);
+    *instance = missingInstance ? NULL : (VkInstance)3;
+    *gpu = selected;
+    return missingSource ? NULL : lookup;
 }
 static int selectAdapter(int lowPower) {
     Memory m = {0};
-    return budgetAdapter(&m, 10, 20, lowPower);
+    return budgetAdapter(&m, (WGPUAdapter)4, 10, 20, lowPower);
 }
 static Context *session(int lowPower, int lunar) {
     Context *c = calloc(1, sizeof(*c));
@@ -95,11 +82,27 @@ int main(void) {
     extension = 0;
     assert(!selectAdapter(1));
     extension = 1;
-    devices = 2;
+    missingSource = 1;
     assert(!selectAdapter(1));
-    devices = 1;
-    enumerationError = 1;
+    missingSource = 0;
+    missingInstance = 1;
     assert(!selectAdapter(1));
+    missingInstance = 0;
+    missingDispatch = 1;
+    assert(!selectAdapter(1));
+    missingDispatch = 0;
+    selected = NULL;
+    assert(!selectAdapter(1));
+
+    // Two identical PCI identities. Switching the selection cannot redirect
+    // an existing session's budget query to the other physical device.
+    Memory first = {0}, second = {0};
+    selected = (VkPhysicalDevice)1;
+    assert(!budgetAdapter(&first, (WGPUAdapter)4, 11, 20, 1));
+    assert(!budgetAdapter(&first, (WGPUAdapter)4, 10, 21, 1));
+    assert(budgetAdapter(&first, (WGPUAdapter)4, 10, 20, 1));
+    selected = (VkPhysicalDevice)2;
+    assert(budgetAdapter(&second, (WGPUAdapter)4, 10, 20, 1));
 
     Context *photo = session(0, 2), *uma = session(1, 2), *terrain = session(0, 1);
     uint64_t budget, used;
@@ -110,6 +113,10 @@ int main(void) {
     budgets[0] = 1024*MiB+1;
     assert(!photoBudget(photo, &budget, &used));
     budgets[0] = 1024*MiB;
+    physical = commit = 2048*MiB;
+    assert(memoryBudget(&first, &budget, &used) && budget == 1024*MiB);
+    assert(memoryBudget(&second, &budget, &used) && budget == 512*MiB);
+    physical = commit = 0;
     heaps.memoryHeapCount = heaps.memoryTypeCount = 2;
     heaps.memoryHeaps[1] = heaps.memoryHeaps[0];
     budgets[1] = 256*MiB;
