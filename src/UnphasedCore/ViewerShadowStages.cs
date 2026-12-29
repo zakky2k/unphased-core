@@ -61,7 +61,7 @@ public static class ViewerShadowStages
                 : new(ViewerShadowStage.Skip, "moving-globe");
 
         bool wantsCrop = input.Viewport.HasValue && !input.Moving && (input.Globe
-            ? !dock && input.HasTerrain && (input.FullResolution || input.Zoom > 1.05)
+            ? input.HasTerrain && (dock || input.FullResolution || input.Zoom > 1.05)
             : NeedsVisibleCrop(input.FitDiameter, input.Zoom));
         int size = input.Globe ? GlobeSize : input.Moving && !dock ? GlobePreviewSize
             : OverviewResolution(input.FitDiameter * input.Zoom, input.FullResolution);

@@ -34,6 +34,11 @@ internal static class AtlasOverlaySnapshot {
         string path = Path.Combine(folder, LunarOverlaySnapshot.FileName);
         LunarCacheStorage.RejectLink(path);
         using var stream = File.OpenRead(path);
+        return Read(stream, body);
+    }
+
+    // Deployed and embedded catalogues share the same validation.
+    internal static Layer[] Read(Stream stream, string body) {
         if (stream.Length is <= 0 or > LunarOverlaySnapshot.Limit) throw Invalid();
         try {
             using var document = JsonDocument.Parse(stream, new JsonDocumentOptions { MaxDepth = 12 });
