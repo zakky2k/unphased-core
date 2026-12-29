@@ -42,12 +42,16 @@ internal static class LunarGpuRelief {
             ? LunarAtlasAssets.ElevationOptions.FirstOrDefault(asset => !asset.Tiled && asset.Cache == terrain.File)
             : null;
 
-    // A compact DEM uses the float overview upload. Never substitute it for
-    // a layered recipe or a selected polar pair. Tiled DEMs use the normal path.
-    internal static LunarAtlasAssets.NasaAsset DockElevation(LunarLayerRecipe recipe) =>
-        recipe != null ? ViewerRecipeElevation(recipe)
-        : LunarAtlasAssets.Selected(true) is { Tiled: false } compact && LunarAtlasAssets.SelectedPolar() == null
-            ? compact : null;
+    // The dock can upload a fixed tiled grid directly. The standalone
+    // renderer negotiates its own tiled protocol separately from compact grids.
+    internal static LunarAtlasAssets.NasaAsset DockElevation(LunarLayerRecipe recipe) {
+        if (recipe is { HasFixedTerrain: true } && recipe.Terrain[0].File == "elevation-64.tiles"
+            && LunarAtlasAssets.SelectedPolar() == null)
+            return LunarAtlasAssets.ElevationOptions.Single(asset => asset.Cache == recipe.Terrain[0].File);
+        return recipe != null ? ViewerRecipeElevation(recipe)
+            : LunarAtlasAssets.Selected(true) is { Tiled: false } compact && LunarAtlasAssets.SelectedPolar() == null
+                ? compact : null;
+    }
 
     internal static void WarmDock() {
         var recipe = LunarLayerRecipe.Active;
@@ -280,7 +284,7 @@ internal sealed class LunarGpuReliefSession : IDisposable {
 
     private float Upload(int index, string path, LunarAtlasAssets.NasaAsset asset, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        const int side = 512;
+        const int side = LunarRasterCache.Side;
         var tile = new byte[side * side * 2];
         using var zip = LunarPhotoArchive.Open(path, asset.ConvertedBytes * 2,
             ((asset.Width + side - 1) / side) * ((asset.Height + side - 1) / side) + 2);
@@ -292,12 +296,9 @@ internal sealed class LunarGpuReliefSession : IDisposable {
             int rows = band.Length / (asset.Width * 2);
             for (int x = 0; x < asset.Width; x += side) {
                 int bytes = Math.Min(side, asset.Width - x) * 2;
-                var match = zip.GetEntry(FormattableString.Invariant($"{x / side}-{y / side}"))
-                    ?? throw new InvalidDataException("A native elevation tile is missing.");
-                if (match.Length != rows * bytes) throw new InvalidDataException("Unexpected elevation tile size.");
-                using var input = match.Open();
-                input.ReadExactly(tile.AsSpan(0, rows * bytes));
-                if (input.ReadByte() != -1) throw new InvalidDataException("Unexpected elevation payload.");
+                token.ThrowIfCancellationRequested();
+                string name = FormattableString.Invariant($"{x / side}-{y / side}");
+                LunarRasterCache.ReadElevation(zip, name, bytes / 2, rows, tile);
                 for (int row = 0; row < rows; row++)
                     tile.AsSpan(row * bytes, bytes).CopyTo(band.Span.Slice((row * asset.Width + x) * 2, bytes));
             }

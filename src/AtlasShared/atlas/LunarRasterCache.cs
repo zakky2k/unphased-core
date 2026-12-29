@@ -135,7 +135,7 @@ namespace Zakfo.Unphased.Features.atlas {
             }
         }
 
-        private static void ReadElevation(ZipArchive archive, string name, int width, int height, byte[] tile) {
+        internal static void ReadElevation(ZipArchive archive, string name, int width, int height, byte[] tile) {
             if (archive.GetEntry(name + ".dem") != null) {
                 byte[] raw = LunarPhotoArchive.ReadEntry(archive, name + ".dem", 1 + width * height * 2);
                 float[] meters = AtlasHeightTile.Decode(raw, width, height, true);
@@ -148,6 +148,8 @@ namespace Zakfo.Unphased.Features.atlas {
                 }
                 return;
             }
+            if (archive.GetEntry(name)?.Length != width * height * 2)
+                throw new InvalidDataException("Missing or incorrectly sized elevation tile.");
             using var input = OpenEntry(archive, name);
             input.ReadExactly(tile.AsSpan(0, width * height * 2));
             if (input.ReadByte() != -1) throw new InvalidDataException("An elevation tile has unexpected data.");
