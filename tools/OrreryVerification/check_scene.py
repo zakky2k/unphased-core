@@ -25,14 +25,15 @@ def hook(path, pattern, code):
 
 def instrument(output):
     """Extend the real renderer in a disposable copy. No probes ship in the dock."""
-    renderer = output / "Renderer"
+    renderer = output / "Orrery" / "Renderer"
     renderer.mkdir(parents=True)
+    shutil.copyfile(RENDERER.parent.parent / "WindowsGpuRuntime.cs", output / "WindowsGpuRuntime.cs")
     for pattern in ("*.cs", "*.csproj", "*.rgba"):
         for path in RENDERER.glob(pattern):
             shutil.copyfile(path, renderer / path.name)
-    (output / "Scene").mkdir()
+    (renderer.parent / "Scene").mkdir()
     for name in ("globe.wgsl", "ship.wgsl"):
-        shutil.copyfile(SCENE / name, output / "Scene" / name)
+        shutil.copyfile(SCENE / name, renderer.parent / "Scene" / name)
     project = renderer / "OrreryNative.csproj"
     shutil.copyfile(HERE / "probes/SceneChecks.cs", renderer / "SceneChecks.cs")
     commands = renderer / "Commands.cs"
