@@ -78,6 +78,28 @@ internal sealed class LunarArchiveRaster : IDisposable {
             throw new InvalidDataException("Archive raster manifest does not match the requested product.");
     }
 
+    private LunarArchiveRaster leftPhoto, rightPhoto, topPhoto, bottomPhoto;
+    private const double JoinTolerance = 1e-6; // pixels
+
+    // Link only co-registered, touching polar products. Small residuals arise from
+    // evaluating the projection at the axes (for example 2.8e-12 m at the pole).
+    internal void LinkPhoto(LunarArchiveRaster other) {
+        var a = Metadata.Geometry;
+        var b = other.Metadata.Geometry;
+        if (Metadata.Kind != "photo" || other.Metadata.Kind != "photo" ||
+            Metadata.Catalogue != other.Metadata.Catalogue || a.Projection != "polar" ||
+            a with { X = b.X, Y = b.Y } != b) return;
+        double x = (b.X - a.X) / a.Dx, y = (b.Y - a.Y) / a.Dy;
+        if (Math.Abs(y) < JoinTolerance && Metadata.Height == other.Metadata.Height) {
+            if (Math.Abs(x - Metadata.Width) < JoinTolerance) rightPhoto = other;
+            if (Math.Abs(x + other.Metadata.Width) < JoinTolerance) leftPhoto = other;
+        }
+        if (Math.Abs(x) < JoinTolerance && Metadata.Width == other.Metadata.Width) {
+            if (Math.Abs(y - Metadata.Height) < JoinTolerance) bottomPhoto = other;
+            if (Math.Abs(y + other.Metadata.Height) < JoinTolerance) topPhoto = other;
+        }
+    }
+
     internal (float Value, float Coverage) Sample(double latitude, double longitude) {
         return TryLocate(latitude, longitude, out var pixel) ? SamplePixel(pixel) : default;
     }
@@ -86,15 +108,53 @@ internal sealed class LunarArchiveRaster : IDisposable {
     // misses before taking the shared tile lock, including on polar and wrapped grids.
     internal bool TryLocate(double latitude, double longitude, out (double X, double Y) pixel) {
         pixel = Metadata.Geometry.Pixel(latitude, longitude);
-        return pixel.X >= -.5 && pixel.Y >= -.5 && pixel.X <= Metadata.Width - .5 && pixel.Y <= Metadata.Height - .5;
+        return (pixel.X >= -.5 || leftPhoto != null && pixel.X >= -.5 - JoinTolerance)
+            && (pixel.Y >= -.5 || topPhoto != null && pixel.Y >= -.5 - JoinTolerance)
+            && (pixel.X <= Metadata.Width - .5 || rightPhoto != null && pixel.X <= Metadata.Width - .5 + JoinTolerance)
+            && (pixel.Y <= Metadata.Height - .5 || bottomPhoto != null && pixel.Y <= Metadata.Height - .5 + JoinTolerance);
     }
 
     internal (float Value, float Coverage) SamplePixel((double X, double Y) pixel) {
         var (x, y) = pixel;
-        double edge = Math.Min(Math.Min(x + .5, Metadata.Width - .5 - x),
-            Math.Min(y + .5, Metadata.Height - .5 - y));
-        x = Math.Clamp(x, 0, Metadata.Width - 1);
-        y = Math.Clamp(y, 0, Metadata.Height - 1);
+        double xmax = Metadata.Width - 1, ymax = Metadata.Height - 1;
+        double cx = Math.Clamp(x, 0, xmax), cy = Math.Clamp(y, 0, ymax);
+        var (value, weight) = Interpolate(cx, cy);
+        if (weight <= 0) return default;
+        if (x >= 7.5 && y >= 7.5 && xmax - x >= 7.5 && ymax - y >= 7.5) return (value, weight);
+        double edge = 8;
+        float horizontal = 0;
+        CheckEdge(x + .5, leftPhoto, 0, cy, leftPhoto?.Metadata.Width - 1 ?? 0, cy, true);
+        CheckEdge(xmax + .5 - x, rightPhoto, xmax, cy, 0, cy, true);
+        CheckEdge(y + .5, topPhoto, cx, 0, cx, topPhoto?.Metadata.Height - 1 ?? 0, false);
+        CheckEdge(ymax + .5 - y, bottomPhoto, cx, ymax, cx, 0, false);
+        return (value, weight * LunarShadowRelief.SmoothStep((float)(edge / 8)));
+
+        void CheckEdge(double distance, LunarArchiveRaster neighbor, double ax, double ay, double bx, double by, bool acrossX) {
+            if (distance >= 8) return;
+            // Feather exposed edges and masked gaps, even on an otherwise shared border.
+            if (neighbor != null && Interpolate(ax, ay).Weight >= 1) {
+                var adjacent = neighbor.Interpolate(bx, by);
+                if (adjacent.Weight >= 1) {
+                    if (distance >= .5) return;
+                    float fraction = (float)(.5 - Math.Max(0, distance));
+                    if (acrossX) horizontal = fraction;
+                    else if (horizontal > 0) {
+                        // At a four-way corner interpolate both rows before blending vertically.
+                        var diagonal = x < 0 ? neighbor.leftPhoto : neighbor.rightPhoto;
+                        if (diagonal != null) {
+                            var corner = diagonal.Interpolate(x < 0 ? diagonal.Metadata.Width - 1 : 0, by);
+                            if (corner.Weight >= 1) adjacent.Value += (corner.Value - adjacent.Value) * horizontal;
+                        }
+                    }
+                    value += (adjacent.Value - value) * fraction;
+                    return;
+                }
+            }
+            edge = Math.Min(edge, distance);
+        }
+    }
+
+    private (float Value, float Weight) Interpolate(double x, double y) {
         int left = (int)x, top = (int)y;
         int right = Math.Min(left + 1, Metadata.Width - 1), bottom = Math.Min(top + 1, Metadata.Height - 1);
         float u = (float)(x - left), v = (float)(y - top), sum = 0, weight = 0;
@@ -102,7 +162,7 @@ internal sealed class LunarArchiveRaster : IDisposable {
         Add(right, top, u * (1 - v));
         Add(left, bottom, (1 - u) * v);
         Add(right, bottom, u * v);
-        return weight > 0 ? (sum / weight, weight * LunarShadowRelief.SmoothStep((float)(edge / 8))) : default;
+        return weight > 0 ? (sum / weight, weight) : default;
 
         void Add(int column, int row, float opacity) {
             if (opacity <= 0) return;
@@ -189,6 +249,12 @@ internal sealed class LunarArchiveRasterSet : IDisposable {
                 foreach (string path in Directory.EnumerateFiles(LunarAtlasAssets.FolderPath, $"archive-{catalogue}-*.tiles")
                     .OrderBy(Path.GetFileName, StringComparer.Ordinal)) {
                     var raster = new LunarArchiveRaster(path, catalogue, photo);
+                    if (photo) {
+                        foreach (var other in rasters) {
+                            raster.LinkPhoto(other);
+                            other.LinkPhoto(raster);
+                        }
+                    }
                     rasters.Add(raster);
                     layers.Add((catalogue, raster, null, grade));
                 }
