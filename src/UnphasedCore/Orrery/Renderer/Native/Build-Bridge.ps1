@@ -1,9 +1,9 @@
 # MPL-2.0
-param([string]$WorkDirectory)
+param([string]$WorkDirectory, [string]$ZigRoot)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/../../../../..").Path
 $dir=if ($WorkDirectory) { (Resolve-Path -LiteralPath $WorkDirectory).Path } else { "$root/artifacts/native/gpu" }
-$zig="$dir/deps/ziglang/zig.exe"
+$zig = if ($ZigRoot) { Join-Path $ZigRoot 'zig.exe' } else { "$dir/deps/ziglang/zig.exe" }
 $headers="$dir/deps/wgpu/resources"
 $env:ZIG_GLOBAL_CACHE_DIR="$dir/cache"
 $env:ZIG_LOCAL_CACHE_DIR="$dir/local"

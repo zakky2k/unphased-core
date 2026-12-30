@@ -1,13 +1,13 @@
 # MPL-2.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output)
+param([Parameter(Mandatory)][string]$Output, [string]$ZigRoot)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot/Orrery-Package.ps1"
 $root = Split-Path $PSScriptRoot
 $work = (New-Item -ItemType Directory -Force -Path $Output).FullName
-& "$PSScriptRoot/Restore-VulkanInputs.ps1" -WorkDirectory $work
-& "$root/src/UnphasedCore/Orrery/Renderer/Native/Build-Bridge.ps1" -WorkDirectory $work
+& "$PSScriptRoot/Restore-VulkanInputs.ps1" -WorkDirectory $work -ZigRoot $ZigRoot
+& "$root/src/UnphasedCore/Orrery/Renderer/Native/Build-Bridge.ps1" -WorkDirectory $work -ZigRoot $ZigRoot
 $project = "$root/src/UnphasedCore/Orrery/Renderer/OrreryNative.csproj"
 $renderer = Join-Path $work 'renderer'
 & dotnet publish $project -c Release --no-self-contained -p:WEBGPU=true "-p:BridgeRoot=$work/" -o $renderer -v:q

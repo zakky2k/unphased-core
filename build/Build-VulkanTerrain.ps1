@@ -1,6 +1,6 @@
 # MPL-2.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Output, [switch]$Rebuild)
+param([Parameter(Mandatory)][string]$Output, [switch]$Rebuild, [string]$ZigRoot)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $dir = (New-Item -ItemType Directory -Force -Path $Output).FullName
@@ -16,13 +16,16 @@ $stamp = "$work/build.sha256"
 # Check the actual contents on every build, including the native outputs.
 # A changed checkout or damaged payload requires a new verified build.
 $inputs = (Get-FileHash -LiteralPath $source,$restore,"$PSScriptRoot/Restore-VulkanRuntime.ps1",$licence,$PSCommandPath).Hash
+# Switching to an isolated build must restore its own compiler. A warm
+# developer build can reuse verified outputs without invoking Zig at all.
+if ($ZigRoot) { $inputs += 'shared-zig' }
 if (!$Rebuild -and (Test-Path -LiteralPath $stamp) -and (Test-Path -LiteralPath $bridge) -and
     (Test-Path -LiteralPath $runtime) -and (Test-Path -LiteralPath $notices)) {
     $expected = $inputs + (Get-FileHash -LiteralPath $bridge,$runtime,$notices).Hash
     if ((Get-Content -LiteralPath $stamp) -join ',' -ceq ($expected -join ',')) { return }
 }
 
-& $restore -WorkDirectory $work
+& $restore -WorkDirectory $work -ZigRoot $ZigRoot
 # Vulkan API declarations for the adapter budget query. No Vulkan loader
 # or SDK binaries are redistributed. Offline restores use the wheel folder.
 $version = '1.3.296'
@@ -37,7 +40,7 @@ if ((Get-FileHash -LiteralPath $archive).Hash -ne '45A8C99F867A686B85BBB6FA460DA
 [IO.Compression.ZipFile]::ExtractToDirectory($archive,"$work/deps",$true)
 $vulkan = "$work/deps/Vulkan-Headers-$version"
 $headers = "$work/deps/wgpu/resources"
-$zig = "$work/deps/ziglang/zig.exe"
+$zig = if ($ZigRoot) { Join-Path $ZigRoot 'zig.exe' } else { "$work/deps/ziglang/zig.exe" }
 $library = "$headers/Unphased.Wgpu.2553D71226C96F97.dll"
 $exports = [regex]::Matches((Get-Content -LiteralPath $source -Raw),'\bwgpu[A-Z]\w+(?=\()').Value | Sort-Object -Unique
 @('LIBRARY Unphased.Wgpu.2553D71226C96F97.dll','EXPORTS') + $exports | Set-Content -LiteralPath "$work/wgpu.def" -Encoding ascii

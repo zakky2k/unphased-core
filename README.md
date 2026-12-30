@@ -95,6 +95,15 @@ Use PowerShell 7 and a current Windows tar.exe with zstd support. Reuse
 the verified DLL for both bridges. For offline builds set
 `ATLAS_ORRERY_WHEELS` to a directory containing both wheels,
 `Vulkan-Headers-1.3.296.zip` and the verified `wgpu_native-release.dll`.
+
+For local offline development, both `Build-VulkanTerrain.ps1` and
+`Build-NativeOrrery.ps1` accept an optional `-ZigRoot` pointing to the
+unmodified extracted `ziglang` folder containing `zig.exe` and `lib`.
+The restore checks the complete tree against the pinned wheel before use.
+Keep this directory read-only to builds, outside all outputs. Pass the same
+argument to `Test-VulkanBudget.ps1` when testing such a build. Omit it for
+ordinary builds, release checks and CI to extract an isolated compiler.
+
 The Orrery uses SkiaSharp.NativeAssets.NanoServer 3.119.1 for CPU
 rasterisation. Windows supplies fonts, presentation and the Vulkan driver.
 The restore script checks archive hashes before
