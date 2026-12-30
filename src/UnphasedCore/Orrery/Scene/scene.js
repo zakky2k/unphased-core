@@ -1687,6 +1687,10 @@ async function startScene() {
   // Only low-rate state crosses the composition boundary. The render loop,
   // ephemeris and camera gestures stay local to the canvas.
   let revision = 0, lastSent = -Infinity, connected = false;
+  function cameraState() {
+    return {yaw, pitch, distance, opticalZoom, observerOpticalLimit, autoFitWhole};
+  }
+
   function publish(at, status, readout) {
     if (!connected || ((playback || pointer?.drag) && at - lastSent < 100)) return;
     lastSent = at;
@@ -1695,7 +1699,7 @@ async function startScene() {
       firstUtc: Math.round(ticks[0]), lastUtc: Math.round(ticks.at(-1)),
       view, focus: focus?.name ?? null, selected: selected?.name ?? null, status, readout, message,
       site: view === 'observer' ? siteLabel : '', zoom: zoomState,
-      camera: {yaw, pitch, distance, opticalZoom, observerOpticalLimit, autoFitWhole},
+      camera: cameraState(),
       layers: [...activeLayers], overlays: [...overlays], styleName, size: Math.round(4 * Math.log2(markerScale))
     }});
   }
@@ -1747,11 +1751,42 @@ async function startScene() {
     document.head.append(style);
     clockSession = await import('/atlas-time.js');
     const {mountProfiles} = await import('/observing-profiles.js');
+    const initialCamera = cameraState();
+    function restoreScene(state) {
+      // The observing profile belongs to the host. A return only restores the camera and instant.
+      seek(state.instant);
+      const pose = state.pose;
+      const body = bodyByName.get(pose?.selected);
+      const target = bodyByName.get(pose?.focus);
+      const camera = pose?.camera;
+      const valid = camera && ['whole','inner','body','observer'].includes(pose.view)
+        && (['body','observer'].includes(pose.view) ? target && target === body : pose.focus === null)
+        && (pose.selected === null || body)
+        && [camera.yaw, camera.pitch, camera.distance, camera.opticalZoom, camera.observerOpticalLimit].every(Number.isFinite)
+        && Math.abs(camera.pitch) <= Math.PI / 2 && camera.distance > 0 && camera.distance <= farDistance
+        && camera.opticalZoom >= 1 && camera.opticalZoom <= camera.observerOpticalLimit
+        && typeof camera.autoFitWhole === 'boolean';
+      view = valid ? pose.view : 'whole';
+      selected = valid && body || null;
+      focus = valid && target || null;
+      if (selected) {
+        enableLayer(selected.layer ?? 'planets');
+        if (selected.requiredLayer) enableLayer(selected.requiredLayer);
+        readChecks(activeLayers, 'layers');
+      }
+      ({yaw, pitch, distance, opticalZoom, observerOpticalLimit, autoFitWhole} = valid ? camera : initialCamera);
+      updateViewControls();
+    }
+    function saveScene() {
+      pause();
+      clockSession.saveClock(Math.round(instant), {
+        pose: {view, focus: focus?.name ?? null, selected: selected?.name ?? null, camera: cameraState()}
+      });
+    }
     await Promise.all([
-      clockSession.connectClock('orrery', state => seek(state.instant)),
+      clockSession.connectClock('orrery', restoreScene, saveScene),
       mountProfiles(profiles, setSite, true, profiles)
     ]);
-    window.addEventListener('pagehide', () => clockSession.saveClock(instant));
   }
   byId('load-status').hidden = true;
   recenterScrub();
