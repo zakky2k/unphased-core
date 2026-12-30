@@ -177,6 +177,11 @@ and `tools/orrery/THREE-LICENSE.txt`.
 
 ## Repeatable managed builds
 
+Core and Orrery use Git metadata only when the Core root has its own
+`.git` directory or worktree file. Source exports build without a revision
+or SourceLink map, including when extracted inside another repository.
+Use the exact Git checkout for release builds and source verification.
+
 Use a fresh Git checkout when adopting updated line-ending rules. Existing
 working files can retain their old bytes until checked out again. The C#
 compiler records source checksums and Core embeds JSON and WGSL verbatim.
