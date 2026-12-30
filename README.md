@@ -101,8 +101,50 @@ For local offline development, both `Build-VulkanTerrain.ps1` and
 unmodified extracted `ziglang` folder containing `zig.exe` and `lib`.
 The restore checks the complete tree against the pinned wheel before use.
 Keep this directory read-only to builds, outside all outputs. Pass the same
-argument to `Test-VulkanBudget.ps1` when testing such a build. Omit it for
-ordinary builds, release checks and CI to extract an isolated compiler.
+argument to `Test-VulkanBudget.ps1` when testing such a build.
+
+### Local terrain tool discovery
+
+The terrain script defaults to isolated restore. On Windows x64, development
+callers can opt into discovery with `-ToolchainMode Auto`. The script checks
+`-Store` first, then `UNPHASED_TOOLCHAIN_ROOT`, then
+`$HOME/.unphased/toolchains`. Use an absolute root with the four offline
+inputs above in `wheels/` and Zig 0.14.1 in `windows-0.14.1/deps/ziglang/`.
+Keep the store read-only and use separate processes and output directories
+for simultaneous builds. Each run keeps its writable Zig caches under
+`<output>.inputs`.
+
+Only a missing default store allows automatic online fallback. Use
+`-Offline` to forbid downloads. A missing explicit root, incomplete store
+or linked input fails the build. Restore validates the pinned files before
+use. Warm builds check their stamp and outputs without revalidating unused
+compiler contents. Use `-Rebuild` to exercise the full restore checks.
+
+The Windows terrain target advertises `TerrainToolchainDiscoverySupported`.
+Consumers that select `UseSharedTerrainToolchain=true` for local development
+request Auto. The native Orrery script still requires explicit `-ZigRoot`
+for shared compiler use. Keep the two build outputs separate.
+
+To diagnose a store, run the following in PowerShell 7 from the Core root
+with a new output directory outside the store. Set `$output` to that path.
+
+```powershell
+./build/Build-VulkanTerrain.ps1 -Output $output -ToolchainMode Auto -Offline -Rebuild
+```
+
+For missing files or digest failures, leave the original store intact.
+Prepare a separate matching set from verified inputs, then repeat the
+check with `-Store` pointing to the replacement. To bypass discovery,
+use a fresh output directory with `-ToolchainMode Isolated` and omit
+`-Store` and `-ZigRoot`. Restore the previous verified root to roll back.
+
+Do not combine discovery with `-ZigRoot` or `ATLAS_ORRERY_WHEELS`.
+Use `-ToolchainMode Isolated` for release checks, CI and public reproduction.
+Isolated offline builds use `ATLAS_ORRERY_WHEELS` and extract a private
+compiler. Run `tests/Test-TerrainToolchain.ps1 -WorkDirectory <new-directory>`
+in a local PowerShell 7 process to exercise discovery and rejection cases.
+
+### Native dependencies
 
 The Orrery uses SkiaSharp.NativeAssets.NanoServer 3.119.1 for CPU
 rasterisation. Windows supplies fonts, presentation and the Vulkan driver.

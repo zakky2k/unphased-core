@@ -1,6 +1,7 @@
 <Project>
   <!-- Import from Windows desktop consumers. Core itself remains a portable managed library. -->
   <PropertyGroup>
+    <TerrainToolchainDiscoverySupported>true</TerrainToolchainDiscoverySupported>
     <TerrainBuildDirectory>$(MSBuildProjectDirectory)/obj/terrain/$(Configuration)</TerrainBuildDirectory>
     <_TerrainScript>$(MSBuildThisFileDirectory)Build-VulkanTerrain.ps1</_TerrainScript>
   </PropertyGroup>
@@ -12,6 +13,10 @@
   <Target Name="BuildVulkanTerrain" BeforeTargets="PrepareForBuild;GetCopyToOutputDirectoryItems;GetCopyToPublishDirectoryItems"
           Condition="'$(OS)' == 'Windows_NT' and '$(DesignTimeBuild)' != 'true'">
     <Error Condition="'$(VulkanTerrainRoot)' != ''" Text="Remove the obsolete VulkanTerrainRoot override. The Windows build compiles terrain from its Core checkout." />
-    <Exec Command="pwsh -NoProfile -File &quot;$(_TerrainScript)&quot; -Output &quot;$(TerrainBuildDirectory)&quot;" />
+    <!-- Consumers opt in only for development. Keep the command arguments fixed. -->
+    <Exec Condition="'$(UseSharedTerrainToolchain)' == 'true'"
+          Command="pwsh -NoProfile -File &quot;$(_TerrainScript)&quot; -Output &quot;$(TerrainBuildDirectory)&quot; -ToolchainMode Auto" />
+    <Exec Condition="'$(UseSharedTerrainToolchain)' != 'true'"
+          Command="pwsh -NoProfile -File &quot;$(_TerrainScript)&quot; -Output &quot;$(TerrainBuildDirectory)&quot;" />
   </Target>
 </Project>
