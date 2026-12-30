@@ -15,10 +15,13 @@ def git(*args):
     return check_output(["git", *args], cwd=ROOT)
 
 
+def export(root, folder, crlf):
+    check_output(["git", "-c", f"core.autocrlf={str(crlf).lower()}", "-c", "core.eol=lf",
+                  "checkout-index", "--all", f"--prefix={folder.as_posix()}/"], cwd=root)
+
+
 def build(folder, crlf):
-    # checkout-index uses the working tree's attributes, including pending rules.
-    git("-c", f"core.autocrlf={str(crlf).lower()}", "-c", "core.eol=lf",
-        "checkout-index", "--all", f"--prefix={folder.as_posix()}/")
+    export(ROOT, folder, crlf)
     run(["dotnet", "build", str(PROJECT), "-c", "Release", "--nologo"],
         cwd=folder, check=True, env={**os.environ, "NUGET_PACKAGES": str(folder / "packages")})
     output = folder / PROJECT / "bin/Release/net8.0"
@@ -50,9 +53,18 @@ def main():
         lf, crlf = Path(temp) / "lf", Path(temp) / "other-path"
         left, right = build(lf, False), build(crlf, True)
         print("LF", left, "CRLF", right)
-        # Confirm that the two exports actually exercised different conversions.
-        if (lf / "README.md").read_bytes() == (crlf / "README.md").read_bytes():
-            raise SystemExit("Expected distinct line endings in the unpinned control file")
+        # Exercise the same export with an unpinned control outside the project's rules.
+        control = Path(temp) / "control"
+        run(["git", "init", "-q", str(control)], check=True)
+        (control / "sample.txt").write_bytes(b"one\ntwo\n")
+        run(["git", "-c", "core.autocrlf=false", "add", "sample.txt"], cwd=control, check=True)
+        for folder, mode in ((lf, False), (crlf, True)):
+            export(control, folder / "control", mode)
+            expected = b"one\r\ntwo\r\n" if mode else b"one\ntwo\n"
+            if (folder / "control/sample.txt").read_bytes() != expected:
+                raise SystemExit("Unexpected conversion of unpinned control")
+            if (folder / "README.md").read_bytes() != git("show", ":README.md"):
+                raise SystemExit("Checkout changed README.md")
         if left != right:
             raise SystemExit("Release DLL or portable PDB differs across checkout styles")
         # Compare actual inputs to Git bytes, including BOM and final newline.

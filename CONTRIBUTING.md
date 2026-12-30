@@ -15,3 +15,12 @@ Keep the [MPL text](LICENSE.txt) and source notices intact. Document the
 origin, redistribution terms and licence text of added dependencies in
 [third-party notices](THIRD-PARTY-NOTICES.txt). Check [asset credits](tools/orrery/ASSETS.md)
 and [Three.js terms](tools/orrery/THREE-LICENSE.txt) for scene assets.
+
+## Line endings
+
+Use LF for ordinary text and CRLF for Windows batch files. Git stores both as LF.
+Keep binary resources and files marked `-text` byte-for-byte intact. Check
+`.gitattributes` before editing a fixture or a file with a recorded checksum.
+Use a fresh checkout after adopting these rules. Existing files can retain
+their old endings even when Git reports a clean tree. Preserve local work
+and avoid changing global Git settings or rewriting the entire checkout.

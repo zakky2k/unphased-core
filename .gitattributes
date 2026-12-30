@@ -1,10 +1,23 @@
-*.sh text eol=lf
-*.command text eol=lf
+# Keep ordinary text consistent across Windows and Unix checkouts.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
 
-# Managed Core source checksums and embedded resources must match Git blobs.
+# Never translate binary resources, including small files without NUL bytes.
+*.bin binary !eol
+*.glb binary !eol
+*.gz binary !eol
+*.ico binary !eol
+*.jpg binary !eol
+*.jpeg binary !eol
+*.png binary !eol
+*.rgba binary !eol
+*.zip binary !eol
+*.zlib binary !eol
+
+# Keep managed compiler and embedded inputs explicitly text.
 /src/UnphasedCore/*.cs text eol=lf
 /src/UnphasedCore/Orrery/*.cs text eol=lf
 /src/UnphasedCore/Terrain/*.cs text eol=lf
 /src/UnphasedCore/Terrain/*.wgsl text eol=lf
 /tools/*.json text eol=lf
-/tools/saturn-*.bin binary
