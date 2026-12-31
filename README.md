@@ -7,7 +7,11 @@ host target Windows (`net8.0-windows`).
 
 ## Windows runtime checks
 
-Use SDK 10.0.404 for reproducible builds. The Windows terrain and dock renderers
+Development uses the highest installed stable 10.0.4xx SDK from 10.0.404. Verify `dotnet --version` from the checkout and project directory. Previews and other feature bands do not qualify. Keep the .NET 8 runtime prerequisites.
+
+CI and release builds require exactly **10.0.404** from `releaseSdkVersion` in the root `global.json`. Extract the verified Microsoft SDK archive into a separate empty directory. Include any required .NET 8 runtimes in that installation. In a fresh shell set `DOTNET_ROOT` to that directory, prepend it to `PATH` and check `dotnet --version` and `dotnet --info` before restore. Use the same shell through packaging and close it afterwards. A shared installation with a later patch can select the wrong SDK. For direct release commands pass `-p:UnphasedRelease=true` through restore, build, test, pack and publish. Keep the SDK verification log with the output hashes.
+
+The Windows terrain and dock renderers
 check for their local bridge and verify the private wgpu runtime digest on each
 device open. A missing or mismatched local runtime follows the ordinary GPU
 unavailable path even if another renderer has loaded a matching DLL. Restore

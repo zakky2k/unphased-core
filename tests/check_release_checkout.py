@@ -22,7 +22,7 @@ def export(root, folder, crlf):
 
 def build(folder, crlf):
     export(ROOT, folder, crlf)
-    run(["dotnet", "build", str(PROJECT), "-c", "Release", "--nologo"],
+    run(["dotnet", "build", str(PROJECT), "-c", "Release", "-p:UnphasedRelease=true", "--nologo"],
         cwd=folder, check=True, env={**os.environ, "NUGET_PACKAGES": str(folder / "packages")})
     output = folder / PROJECT / "bin/Release/net8.0"
     return {ext: sha256((output / f"UnphasedCore.{ext}").read_bytes()).hexdigest()
