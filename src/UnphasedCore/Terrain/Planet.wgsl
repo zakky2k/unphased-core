@@ -35,6 +35,9 @@ fn fraction(xy:vec2f, footprint:f32)->f32 {
         let scale=dot(point,point)*scene.camera.y*scene.camera.y;
         let axial=(scene.camera.x*scale+sqrt(1.-dot(point,point)))/(1.+scale);
         let lateral=(scene.right.xyz*point.x-scene.up.xyz*point.y)*((scene.camera.x-axial)*scene.camera.y);
+        if scene.settings.z>0. {
+            return cellCast(n,mu,lateral+scene.view.xyz*(axial-1.));
+        }
         return planetaryCast(n,mu,lateral+scene.view.xyz*(axial-1.));
     }
     return occlusion(n,mu,true);
@@ -142,4 +145,208 @@ fn planetaryCast(n:vec3f, mu:f32,offset:vec3f)->f32 {
     }
     if deepest<=-1. {return 0.;}
     return .5+(asin(deepest)+deepest*sqrt(1.-deepest*deepest))/pi;
+}
+
+// Full-resolution planetary traversal. Distances along the great circle
+// are radians. The two grid scales can differ, even on a global raster.
+fn rowCrossing(c:f32, z:f32, b:f32, delta:f32, side:f32)->f32 {
+    // Solve z*cos(t) + b*sin(t) = sin(latitude - delta) with tan(t/2).
+    // Choose the root on this side of the latitude reversal.
+    let halfS=sin(.5*delta);
+    let diff= -c*sin(delta)-2.*z*halfS*halfS;
+    let disc=b*b-diff*(2.*z+diff);
+    if disc<0. {return 4.;}
+    let root=side*sqrt(disc);
+    let direct=b*side<=0.;
+    let den=select(2.*z+diff,b-root,direct);
+    if den==0. {return 4.;}
+    let u=select(b+root,diff,direct)/den;
+    if u<=0. {return 4.;}
+    return 2.*pa(u,1.);
+}
+
+fn gridDelta(c:f32,z:f32,heading:vec2f,t:f32)->vec2f {
+    let a=cos(t);
+    let d=sin(t)*heading;
+    let radial=c*a-z*d.y;
+    let rho=length(vec2f(radial,d.x));
+    var dr=rho-radial;
+    if radial>0. {dr=d.x*d.x/(rho+radial);}
+    return vec2f(pa(d.x,radial),-pa(d.y-z*dr,a+c*dr))*scene.bounds.zw;
+}
+
+fn discShade(cut:f32)->f32 {
+    let u=clamp(cut,-1.,1.);
+    let side=sqrt(max(0.,1.-u*u));
+    return clamp(.5+(pa(u,side)+u*side)/pi,0.,1.);
+}
+
+// Apparent elevation and its derivative sign on this one bilinear patch.
+// Differentiate atan2(r*cos(t)-r0, r*sin(t)) with respect to the arc t.
+// Keep the height difference separate from the planetary radius.
+fn slopeAndSign(t:f32, axis:f32, nz:f32, heading:vec2f, corner:vec2f, h:vec4f, z:f32)->vec2f {
+    let sn=sin(t);
+    let cs=cos(t);
+    let scale=scene.bounds.zw;
+    let rho=max(1e-18,length(vec2f(axis*cs-nz*heading.y*sn,heading.x*sn)));
+    let d=gridDelta(axis,nz,heading,t);
+    let uv=clamp(d-corner,vec2f(0.),vec2f(1.));
+    let mixed=h.w-h.z-h.y+h.x;
+    let gradient=h.yz-h.xx;
+    let level=h.x+dot(gradient,uv)+mixed*uv.x*uv.y;
+    var rise=level-z;
+    if all(corner<=vec2f(0.)) && all(corner>=vec2f(-1.)) {
+        rise=dot(d,gradient-mixed*corner.yx)+mixed*d.x*d.y;
+    }
+    let velocity=scale*vec2f(axis*heading.x/rho,nz*sn-axis*heading.y*cs)/rho;
+    let rate=dot(gradient+mixed*uv.yx,velocity);
+    let halfS=sin(.5*t);
+    let curvature=2.*halfS*halfS;
+    let radius=scene.settings.x;
+    return vec2f((rise/(radius+level)-curvature)/sn,
+                 rate*sn-(radius+level)*(rise/(radius+z)+curvature));
+}
+
+fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
+    let grid=scene.shape.zw;
+    let scale=scene.bounds.zw;
+    let width=2.*pi*scale.x;
+    let wrap=scene.up.w!=0.;
+    let axis=length(n.xy);
+    var start=projected(offset);
+    var east=vec2f(-n.y,n.x)/max(axis,1e-20);
+    if axis<1e-12 {
+        // At the pole the outgoing solar meridian defines the receiver.
+        east=normalize(vec2f(-scene.sun.y,scene.sun.x));
+        let lon=pa(scene.sun.y,scene.sun.x)-pa(scene.view.y,scene.view.x);
+        start.x=scene.bounds.x+lon*scale.x;
+        start.x-=floor(start.x/width)*width;
+        start.x-=.5;
+    }
+    let z=sampleGrid(start);
+    if z==missing {return 0.;}
+    let radius=scene.settings.x;
+    let sunRadius=scene.view.w;
+    let cosine=sqrt(max(0.,1.-mu*mu));
+    let altitude=pa(mu,cosine);
+    let lower=altitude-sunRadius;
+    let room=max(0.,scene.camera.w-z)/(radius+scene.camera.w);
+    let s=sin(.5*lower);
+    let chord=clamp(s*s+.5*room*cos(lower),0.,1.);
+    let stop=2.*pa(sqrt(chord),sqrt(1.-chord))-lower;
+    if stop<=0. {return 0.;}
+    let direction=(scene.sun.xyz-n*mu)/cosine;
+    let heading=vec2f(dot(direction.xy,east),dot(direction,cross(n,vec3f(east,0.))));
+    let meridian=abs(heading.x)<1e-7;
+    let b=axis*heading.y;
+    var turn=4.;
+    if n.z*b>0. {turn=pa(abs(b),abs(n.z));}
+    let north=scene.settings.y;
+    let south=north+pi*scale.y;
+    let sx=select(1,-1,!meridian && heading.x<0.);
+    var sy=select(1,-1,b>0. || (b==0. && n.z<0.));
+    var ij=vec2i(floor(start))-select(vec2i(0),vec2i(1),(vec2i(sx,sy)<vec2i(0)) & (fract(start)==vec2f(0.)));
+    var best=tan(lower);
+    var a=0.;
+    var entering=false;
+    let divisions=u32(scene.settings.z);
+    // Each iteration advances a cell boundary, the geographic seam or
+    // the single latitude turn. Stop at the enclosing sphere or tile edge.
+    loop {
+        let corner=vec2f(ij)-start;
+        let edge=vec2f(ij)+select(vec2f(0.),vec2f(1.),vec2i(sx,sy)>vec2i(0));
+        let endX=edge.x<0. || edge.x>=grid.x;
+        let endY=(edge.y<0. && north< -.5) || (edge.y>=grid.y && south>grid.y-.5);
+        let xLimit=select(grid.x,width,wrap)-.5;
+        let dx=abs(clamp(edge.x,-.5,xLimit)-start.x)/scale.x;
+        let dy=(select(edge.y,clamp(edge.y,-.5,grid.y-.5),endY)-start.y)/scale.y;
+        var tx=4.;
+        if !meridian {
+            tx=pa(axis*sin(dx),abs(heading.x)*cos(dx)+heading.y*n.z*sin(dx));
+        }
+        var ty=4.;
+        if endY || (edge.y>=north && edge.y<=south) {
+            ty=select(rowCrossing(axis,n.z,b,dy,f32(sy)),abs(dy),meridian);
+        }
+        let end=max(a,min(min(tx,ty),min(turn,stop)));
+        let top=max(0,ij.y);
+        let bot=max(0,ij.y+1);
+        let h=vec4f(node(ij.x,top),node(ij.x+1,top),node(ij.x,bot),node(ij.x+1,bot));
+        // A missing patch cannot cast. Continue past it to test later crests.
+        if all(h!=vec4f(missing)) {
+            let mixed=h.w-h.z-h.y+h.x;
+            let grad=vec2f(h.y-h.x,h.z-h.x)-mixed*corner.yx;
+            if a==0. {
+                let xRate=select(heading.x/max(axis,1e-20),0.,meridian);
+                best=max(best,dot(grad*scale,vec2f(xRate,-heading.y))/(radius+z));
+            }
+            let ceiling=max(max(h.x,h.y),max(h.z,h.w));
+            let nearest=clamp(pa(-best,1.),a,end);
+            let halfS=sin(.5*nearest);
+            let required=2.*halfS*halfS+best*sin(nearest);
+            if end>a && ceiling-z>=(radius+ceiling)*required-.00005 {
+                for(var k=select(1u,0u,entering && a>0.);k<=divisions;k++) {
+                    let t=a+(end-a)*f32(k)/f32(divisions);
+                    var d=vec2f(0.,f32(sy)*t*scale.y);
+                    if !meridian {d=gridDelta(axis,n.z,heading,t);}
+                    var uv=clamp(d-corner,vec2f(0.),vec2f(1.));
+                    if k==divisions {
+                        if tx<=end && !endX {uv.x=select(0.,1.,sx>0);d.x=edge.x-start.x;}
+                        if ty<=end && !endY {uv.y=select(0.,1.,sy>0);d.y=edge.y-start.y;}
+                    }
+                    let level=mix(mix(h.x,h.y,uv.x),mix(h.z,h.w,uv.x),uv.y);
+                    var rise=level-z;
+                    if all(corner<=vec2f(0.)) && all(corner>=vec2f(-1.)) {
+                        rise=dot(d,grad)+mixed*d.x*d.y;
+                    }
+                    let halfSin=sin(.5*t);
+                    best=max(best,(rise/(radius+level)-2.*halfSin*halfSin)/sin(t));
+                }
+                // Refine only a bracketed crest. The receiver tangent is
+                // already included, so avoid the singular derivative at zero.
+                if !meridian && (n.z!=0. || heading.y!=0.) && best<tan(altitude+sunRadius) {
+                    var lo=select(end/1024.,a,a>0.);
+                    var hi=end;
+                    if slopeAndSign(lo,axis,n.z,heading,corner,h,z).y>0. &&
+                       slopeAndSign(hi,axis,n.z,heading,corner,h,z).y<0. {
+                        for(var step=0u;step<select(7u,9u,divisions==8u);step++) {
+                            let mid=.5*(lo+hi);
+                            let trial=slopeAndSign(mid,axis,n.z,heading,corner,h,z);
+                            best=max(best,trial.x);
+                            if trial.y>0. {lo=mid;} else {hi=mid;}
+                        }
+                    }
+                }
+            }
+        }
+        let cut=(pa(best,1.)-altitude)/sunRadius;
+        if cut>=1. {return 1.;}
+        if end>=stop || (endY && ty<=end) || (!wrap && endX && tx<=end) {break;}
+        a=end;
+        entering=false;
+        if tx<=end {
+            ij.x+=sx;
+            if edge.x< -.5 || edge.x>xLimit {
+                // Some global grids slightly overhang 360 degrees. Keep
+                // the recorded pitch and evaluate both physical seam limits.
+                start.x-=f32(sx)*width;
+                ij.x=select(i32(ceil(xLimit))-1,-1,sx>0);
+                entering=true;
+            }
+        }
+        if ty<=end && ty<turn {ij.y+=sy;}
+        if turn<=end {
+            if meridian {
+                start.y=2.*select(south,north,n.z>0.)-start.y;
+                start.x+=.5*width;
+                if start.x>=width-.5 {start.x-=width;}
+                if !wrap && start.x>grid.x-.5 {break;}
+                ij.x=i32(floor(start.x));
+                entering=true;
+            }
+            sy= -sy;
+            turn=4.;
+        }
+    }
+    return discShade((pa(best,1.)-altitude)/sunRadius);
 }

@@ -272,6 +272,17 @@ public sealed partial class VulkanTerrain : IDisposable
         return Dispatch(requests, false, origins);
     }
 
+    /// <summary>Trace great-circle cell intervals on full-resolution planet grids.
+    /// Two samples cover midpoint and exit. Eight subdivide the same interval more finely.</summary>
+    public byte[] RenderPlanetMasks(TerrainShadowRequest[] requests, PlanetOrigin[] origins, int samplesPerCell)
+    {
+        if (lunar || origins.Length != requests.Length) throw new ArgumentException("Expected one origin per planet grid.");
+        if (samplesPerCell is not (2 or 8)) throw new ArgumentOutOfRangeException(nameof(samplesPerCell));
+        if (requests.Any(r => r.Planet is not { RefineNear: true }))
+            throw new ArgumentException("Cell traversal requires a full-resolution planet request.");
+        return Dispatch(requests, false, origins, samplesPerCell);
+    }
+
     public uint[] Render(TerrainShadowRequest request, bool slopes = false)
     {
         byte[] raw = Dispatch([request], slopes);
@@ -281,7 +292,8 @@ public sealed partial class VulkanTerrain : IDisposable
         return result;
     }
 
-    private byte[] Dispatch(TerrainShadowRequest[] requests, bool slopes, PlanetOrigin[]? origins = null)
+    private byte[] Dispatch(TerrainShadowRequest[] requests, bool slopes, PlanetOrigin[]? origins = null,
+                            int samplesPerCell = 0)
     {
         if (requests.Length is < 1 or > 2 || (lunar && requests.Length != 1) || (slopes && !lunar))
             throw new ArgumentException("Invalid terrain batch.");
@@ -314,10 +326,20 @@ public sealed partial class VulkanTerrain : IDisposable
                     double lat = Math.Atan2(o.Z, Math.Sqrt(o.X * o.X + o.Y * o.Y));
                     double sx = g.GridWidth * (180 / Math.PI) / (o.East - o.West);
                     double sy = g.GridHeight * (180 / Math.PI) / (o.North - o.South);
-                    values[32] = (float)(Math.IEEERemainder(lon - o.West * Math.PI / 180, Math.Tau) * sx);
+                    double offset = Math.IEEERemainder(lon - o.West * Math.PI / 180, Math.Tau);
+                    // Wrap in double before narrowing. Adding a rounded period to a
+                    // negative float can put a grid post on the wrong side of a crest.
+                    if (samplesPerCell != 0 && planet.WrapLongitude && offset < 0) offset += Math.Tau;
+                    values[32] = (float)(offset * sx);
                     values[33] = (float)((o.North * Math.PI / 180 - lat) * sy);
                     values[34] = (float)sx;
                     values[35] = (float)sy;
+                    if (samplesPerCell != 0) {
+                        // Planet-only constants. Keep the 36-word layout, grid slot and both
+                        // lunar and legacy planet settings intact for existing callers.
+                        values[29] = (float)((o.North - 90) * sy * (Math.PI / 180) - .5);
+                        values[30] = samplesPerCell;
+                    }
                     if (!float.IsFinite(values[32]) || !float.IsFinite(values[33]) ||
                         !float.IsFinite(values[34]) || !float.IsFinite(values[35]))
                         throw new ArgumentException("Unrepresentable planetary grid.");
