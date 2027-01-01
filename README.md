@@ -33,7 +33,7 @@ the complete package and reopen the affected view to retry.
   packaging (`Build-NativeOrrery.ps1`, `Orrery-Package.ps1`).
 - `tools/orrery/` — the tracked orrery pack (glyph atlas, Earth texture,
   `models.bin`/`states.bin`), asset documentation and third-party licences.
-- `assets/` — atlas and plugin orrery image assets and glyph generation inputs.
+- `assets/` — atlas and plugin orrery image assets, glyph generation inputs and [Apple icon artwork](assets/branding/apple/README.md).
 
 ## Shared Atlas inputs
 
