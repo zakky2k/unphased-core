@@ -55,14 +55,17 @@ fn samplePosition(p:vec3f)->vec2f {
 }
 fn chordHeight(p:vec2f,cap:i32)->f32 {return sampleGrid(p);}
 // The camera-relative offset retains sub-cell precision on narrow regional grids.
-fn projected(offset:vec3f)->vec2f {
+fn projectionDelta(offset:vec3f)->vec2f {
     let v=scene.view.xyz;
     let h=length(v.xy);
     let dh=(2.*dot(v.xy,offset.xy)+dot(offset.xy,offset.xy))/max(1e-10,h+length(v.xy+offset.xy));
     let dy=pa(h*offset.z-v.z*dh,1.+v.z*offset.z+h*dh);
     var dx=pa(v.x*offset.y-v.y*offset.x,h*h+dot(v.xy,offset.xy));
     if h<.00001 {dx=pa(v.y+offset.y,v.x+offset.x)-pa(v.y,v.x);}
-    var q=scene.bounds.xy+vec2f(dx,-dy)*scene.bounds.zw;
+    return vec2f(dx,-dy)*scene.bounds.zw;
+}
+fn projected(offset:vec3f)->vec2f {
+    var q=scene.bounds.xy+projectionDelta(offset);
     let full=2.*pi*scene.bounds.z;
     // Put the regional longitude discontinuity opposite the patch, so a ray
     // exiting through the west never sweeps across the entire grid in one step.
@@ -149,11 +152,25 @@ fn planetaryCast(n:vec3f, mu:f32,offset:vec3f)->f32 {
 
 // Full-resolution planetary traversal. Distances along the great circle
 // are radians. The two grid scales can differ, even on a global raster.
+// Short rays can hit the next post within a fraction of a microradian.
+// On some GPUs the native sine rounds this interval to zero. Preserve the
+// small angle through the intersection, height and derivative calculations.
+fn shortSin(x:f32)->f32 {
+    if abs(x)>.25 {return sin(x);}
+    let q=x*x;
+    return x*(1.+q*(-1./6.+q*(1./120.-q/5040.)));
+}
+fn shortCos(x:f32)->f32 {
+    if abs(x)>.25 {return cos(x);}
+    let q=x*x;
+    return 1.+q*(-.5+q*(1./24.+q*(-1./720.+q/40320.)));
+}
+
 fn rowCrossing(c:f32, z:f32, b:f32, delta:f32, side:f32)->f32 {
     // Solve z*cos(t) + b*sin(t) = sin(latitude - delta) with tan(t/2).
     // Choose the root on this side of the latitude reversal.
-    let halfS=sin(.5*delta);
-    let diff= -c*sin(delta)-2.*z*halfS*halfS;
+    let halfS=shortSin(.5*delta);
+    let diff= -c*shortSin(delta)-2.*z*halfS*halfS;
     let disc=b*b-diff*(2.*z+diff);
     if disc<0. {return 4.;}
     let root=side*sqrt(disc);
@@ -166,8 +183,8 @@ fn rowCrossing(c:f32, z:f32, b:f32, delta:f32, side:f32)->f32 {
 }
 
 fn gridDelta(c:f32,z:f32,heading:vec2f,t:f32)->vec2f {
-    let a=cos(t);
-    let d=sin(t)*heading;
+    let a=shortCos(t);
+    let d=shortSin(t)*heading;
     let radial=c*a-z*d.y;
     let rho=length(vec2f(radial,d.x));
     var dr=rho-radial;
@@ -184,25 +201,30 @@ fn discShade(cut:f32)->f32 {
 // Apparent elevation and its derivative sign on this one bilinear patch.
 // Differentiate atan2(r*cos(t)-r0, r*sin(t)) with respect to the arc t.
 // Keep the height difference separate from the planetary radius.
-fn slopeAndSign(t:f32, axis:f32, nz:f32, heading:vec2f, corner:vec2f, h:vec4f, z:f32)->vec2f {
-    let sn=sin(t);
-    let cs=cos(t);
+fn slopeAndSign(t:f32, axis:f32, nz:f32, heading:vec2f, corner:vec2f, h:vec4f, z:f32, rowSign:f32, receiverPatch:bool, radius:f32)->vec2f {
+    let sn=shortSin(t);
+    let cs=shortCos(t);
     let scale=scene.bounds.zw;
-    let rho=max(1e-18,length(vec2f(axis*cs-nz*heading.y*sn,heading.x*sn)));
-    let d=gridDelta(axis,nz,heading,t);
+    // On either side of an exact pole crossing the meridian keeps its
+    // column. Use the current row direction even at the singular point.
+    var d=vec2f(0.,rowSign*t*scale.y);
+    var velocity=vec2f(0.,rowSign*scale.y);
+    if rowSign==0. {
+        let rho=max(1e-18,length(vec2f(axis*cs-nz*heading.y*sn,heading.x*sn)));
+        d=gridDelta(axis,nz,heading,t);
+        velocity=scale*vec2f(axis*heading.x/rho,nz*sn-axis*heading.y*cs)/rho;
+    }
     let uv=clamp(d-corner,vec2f(0.),vec2f(1.));
     let mixed=h.w-h.z-h.y+h.x;
     let gradient=h.yz-h.xx;
     let level=h.x+dot(gradient,uv)+mixed*uv.x*uv.y;
     var rise=level-z;
-    if all(corner<=vec2f(0.)) && all(corner>=vec2f(-1.)) {
+    if receiverPatch {
         rise=dot(d,gradient-mixed*corner.yx)+mixed*d.x*d.y;
     }
-    let velocity=scale*vec2f(axis*heading.x/rho,nz*sn-axis*heading.y*cs)/rho;
     let rate=dot(gradient+mixed*uv.yx,velocity);
-    let halfS=sin(.5*t);
+    let halfS=shortSin(.5*t);
     let curvature=2.*halfS*halfS;
-    let radius=scene.settings.x;
     return vec2f((rise/(radius+level)-curvature)/sn,
                  rate*sn-(radius+level)*(rise/(radius+z)+curvature));
 }
@@ -213,26 +235,45 @@ fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
     let width=2.*pi*scale.x;
     let wrap=scene.up.w!=0.;
     let axis=length(n.xy);
-    var start=projected(offset);
+    // Keep the receiver's fractional offset separate from an integral post.
+    // A subpixel sample very close to a grid line can otherwise round onto
+    // its opposite slope before even tracing the first ray.
+    let residual=vec2f(scene.camera.z,scene.settings.w)-vec2f(1.);
+    let delta=residual+projectionDelta(offset);
+    var low=delta-round(delta);
+    var start=scene.bounds.xy+round(delta);
     var east=vec2f(-n.y,n.x)/max(axis,1e-20);
     if axis<1e-12 {
         // At the pole the outgoing solar meridian defines the receiver.
         east=normalize(vec2f(-scene.sun.y,scene.sun.x));
         let lon=pa(scene.sun.y,scene.sun.x)-pa(scene.view.y,scene.view.x);
-        start.x=scene.bounds.x+lon*scale.x;
-        start.x-=floor(start.x/width)*width;
-        start.x-=.5;
+        start.x=scene.bounds.x+round(residual.x+lon*scale.x);
+        low.x=residual.x+lon*scale.x-round(residual.x+lon*scale.x);
     }
-    let z=sampleGrid(start);
-    if z==missing {return 0.;}
-    let radius=scene.settings.x;
+    let gap=select(.5*(width-grid.x),0.,wrap);
+    let shift=floor((start.x+low.x+.5+gap)/width)*width;
+    start.x-=round(shift);
+    low.x-=shift-round(shift);
+    if start.y+low.y< -.5 || start.y+low.y>grid.y-.5 ||
+       (!wrap && (start.x+low.x< -.5 || start.x+low.x>grid.x-.5)) {return 0.;}
+    let base=vec2i(start)+vec2i(floor(low));
+    let h0=vec4f(node(base.x,max(0,base.y)),node(base.x+1,max(0,base.y)),
+                 node(base.x,max(0,base.y+1)),node(base.x+1,max(0,base.y+1)));
+    if any(h0==vec4f(missing)) {return 0.;}
+    let uv0=fract(low);
+    // Subtract a nearby common height before interpolation. Subtracting
+    // two kilometre-scale heights afterwards loses short chord rises.
+    let datum=select(select(h0.x,h0.y,uv0.x>.5),select(h0.z,h0.w,uv0.x>.5),uv0.y>.5);
+    let rel=h0-vec4f(datum);
+    let z=mix(mix(rel.x,rel.y,uv0.x),mix(rel.z,rel.w,uv0.x),uv0.y);
+    let radius=scene.settings.x+datum;
     let sunRadius=scene.view.w;
     let cosine=sqrt(max(0.,1.-mu*mu));
     let altitude=pa(mu,cosine);
     let lower=altitude-sunRadius;
-    let room=max(0.,scene.camera.w-z)/(radius+scene.camera.w);
-    let s=sin(.5*lower);
-    let chord=clamp(s*s+.5*room*cos(lower),0.,1.);
+    let room=max(0.,scene.camera.w-datum-z)/(scene.settings.x+scene.camera.w);
+    let s=shortSin(.5*lower);
+    let chord=clamp(s*s+.5*room*shortCos(lower),0.,1.);
     let stop=2.*pa(sqrt(chord),sqrt(1.-chord))-lower;
     if stop<=0. {return 0.;}
     let direction=(scene.sun.xyz-n*mu)/cosine;
@@ -245,24 +286,37 @@ fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
     let south=north+pi*scale.y;
     let sx=select(1,-1,!meridian && heading.x<0.);
     var sy=select(1,-1,b>0. || (b==0. && n.z<0.));
-    var ij=vec2i(floor(start))-select(vec2i(0),vec2i(1),(vec2i(sx,sy)<vec2i(0)) & (fract(start)==vec2f(0.)));
+    var ij=base-select(vec2i(0),vec2i(1),(vec2i(sx,sy)<vec2i(0)) & (fract(low)==vec2f(0.)));
     var best=tan(lower);
     var a=0.;
     var entering=false;
+    var sameOrigin=true;
     let divisions=u32(scene.settings.z);
     // Each iteration advances a cell boundary, the geographic seam or
     // the single latitude turn. Stop at the enclosing sphere or tile edge.
     loop {
-        let corner=vec2f(ij)-start;
-        let edge=vec2f(ij)+select(vec2f(0.),vec2f(1.),vec2i(sx,sy)>vec2i(0));
-        let endX=edge.x<0. || edge.x>=grid.x;
-        let endY=(edge.y<0. && north< -.5) || (edge.y>=grid.y && south>grid.y-.5);
+        // Subtract post addresses as integers. Floating-point reassociation
+        // can otherwise round the fractional offset back into a large index.
+        let relative=ij-vec2i(start);
+        let corner=vec2f(relative)-low;
+        // After a seam or pole change the new patch can have a different
+        // height at the virtual ray origin. Do not cancel its constant term.
+        let receiverPatch=sameOrigin && all(corner<=vec2f(0.)) && all(corner>=vec2f(-1.));
+        let side=select(vec2i(0),vec2i(1),vec2i(sx,sy)>vec2i(0));
+        let edge=vec2f(ij+side);
+        let distance=vec2f(relative+side)-low;
+        // A global archive may overhang 360 degrees by a whole post.
+        // Clip at the physical seam even when another stored column exists.
         let xLimit=select(grid.x,width,wrap)-.5;
-        let dx=abs(clamp(edge.x,-.5,xLimit)-start.x)/scale.x;
-        let dy=(select(edge.y,clamp(edge.y,-.5,grid.y-.5),endY)-start.y)/scale.y;
+        let endX=edge.x<0. || edge.x>=xLimit;
+        let endY=(edge.y<0. && north< -.5) || (edge.y>=grid.y && south>grid.y-.5);
+        let dx=abs(select(distance.x,clamp(edge.x,-.5,xLimit)-start.x-low.x,endX))/scale.x;
+        let dy=select(distance.y,clamp(edge.y,-.5,grid.y-.5)-start.y-low.y,endY)/scale.y;
         var tx=4.;
-        if !meridian {
-            tx=pa(axis*sin(dx),abs(heading.x)*cos(dx)+heading.y*n.z*sin(dx));
+        // A non-meridional ray cannot reach the opposite longitude before
+        // half an orbit. Beyond it atan2 would return a past crossing.
+        if !meridian && dx<pi {
+            tx=pa(axis*shortSin(dx),abs(heading.x)*shortCos(dx)+heading.y*n.z*shortSin(dx));
         }
         var ty=4.;
         if endY || (edge.y>=north && edge.y<=south) {
@@ -271,9 +325,10 @@ fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
         let end=max(a,min(min(tx,ty),min(turn,stop)));
         let top=max(0,ij.y);
         let bot=max(0,ij.y+1);
-        let h=vec4f(node(ij.x,top),node(ij.x+1,top),node(ij.x,bot),node(ij.x+1,bot));
+        let absolute=vec4f(node(ij.x,top),node(ij.x+1,top),node(ij.x,bot),node(ij.x+1,bot));
         // A missing patch cannot cast. Continue past it to test later crests.
-        if all(h!=vec4f(missing)) {
+        if all(absolute!=vec4f(missing)) {
+            let h=absolute-vec4f(datum);
             let mixed=h.w-h.z-h.y+h.x;
             let grad=vec2f(h.y-h.x,h.z-h.x)-mixed*corner.yx;
             if a==0. {
@@ -282,8 +337,8 @@ fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
             }
             let ceiling=max(max(h.x,h.y),max(h.z,h.w));
             let nearest=clamp(pa(-best,1.),a,end);
-            let halfS=sin(.5*nearest);
-            let required=2.*halfS*halfS+best*sin(nearest);
+            let halfS=shortSin(.5*nearest);
+            let required=2.*halfS*halfS+best*shortSin(nearest);
             if end>a && ceiling-z>=(radius+ceiling)*required-.00005 {
                 for(var k=select(1u,0u,entering && a>0.);k<=divisions;k++) {
                     let t=a+(end-a)*f32(k)/f32(divisions);
@@ -291,27 +346,28 @@ fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
                     if !meridian {d=gridDelta(axis,n.z,heading,t);}
                     var uv=clamp(d-corner,vec2f(0.),vec2f(1.));
                     if k==divisions {
-                        if tx<=end && !endX {uv.x=select(0.,1.,sx>0);d.x=edge.x-start.x;}
-                        if ty<=end && !endY {uv.y=select(0.,1.,sy>0);d.y=edge.y-start.y;}
+                        if tx<=end && !endX {uv.x=select(0.,1.,sx>0);d.x=distance.x;}
+                        if ty<=end && !endY {uv.y=select(0.,1.,sy>0);d.y=distance.y;}
                     }
                     let level=mix(mix(h.x,h.y,uv.x),mix(h.z,h.w,uv.x),uv.y);
                     var rise=level-z;
-                    if all(corner<=vec2f(0.)) && all(corner>=vec2f(-1.)) {
+                    if receiverPatch {
                         rise=dot(d,grad)+mixed*d.x*d.y;
                     }
-                    let halfSin=sin(.5*t);
-                    best=max(best,(rise/(radius+level)-2.*halfSin*halfSin)/sin(t));
+                    let halfSin=shortSin(.5*t);
+                    best=max(best,(rise/(radius+level)-2.*halfSin*halfSin)/shortSin(t));
                 }
                 // Refine only a bracketed crest. The receiver tangent is
                 // already included, so avoid the singular derivative at zero.
-                if !meridian && (n.z!=0. || heading.y!=0.) && best<tan(altitude+sunRadius) {
+                if best<tan(altitude+sunRadius) {
+                    let rowSign=select(0.,f32(sy),meridian);
                     var lo=select(end/1024.,a,a>0.);
                     var hi=end;
-                    if slopeAndSign(lo,axis,n.z,heading,corner,h,z).y>0. &&
-                       slopeAndSign(hi,axis,n.z,heading,corner,h,z).y<0. {
+                    if slopeAndSign(lo,axis,n.z,heading,corner,h,z,rowSign,receiverPatch,radius).y>0. &&
+                       slopeAndSign(hi,axis,n.z,heading,corner,h,z,rowSign,receiverPatch,radius).y<0. {
                         for(var step=0u;step<select(7u,9u,divisions==8u);step++) {
                             let mid=.5*(lo+hi);
-                            let trial=slopeAndSign(mid,axis,n.z,heading,corner,h,z);
+                            let trial=slopeAndSign(mid,axis,n.z,heading,corner,h,z,rowSign,receiverPatch,radius);
                             best=max(best,trial.x);
                             if trial.y>0. {lo=mid;} else {hi=mid;}
                         }
@@ -326,23 +382,31 @@ fn cellCast(n:vec3f, mu:f32, offset:vec3f)->f32 {
         entering=false;
         if tx<=end {
             ij.x+=sx;
-            if edge.x< -.5 || edge.x>xLimit {
+            if endX {
                 // Some global grids slightly overhang 360 degrees. Keep
                 // the recorded pitch and evaluate both physical seam limits.
-                start.x-=f32(sx)*width;
+                let shifted=low.x-f32(sx)*width;
+                start.x+=round(shifted);
+                low.x=shifted-round(shifted);
                 ij.x=select(i32(ceil(xLimit))-1,-1,sx>0);
                 entering=true;
+                sameOrigin=false;
             }
         }
         if ty<=end && ty<turn {ij.y+=sy;}
         if turn<=end {
             if meridian {
+                start+=low;
+                low=vec2f(0.);
                 start.y=2.*select(south,north,n.z>0.)-start.y;
                 start.x+=.5*width;
                 if start.x>=width-.5 {start.x-=width;}
                 if !wrap && start.x>grid.x-.5 {break;}
                 ij.x=i32(floor(start.x));
+                low=start-round(start);
+                start=round(start);
                 entering=true;
+                sameOrigin=false;
             }
             sy= -sy;
             turn=4.;

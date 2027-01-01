@@ -66,6 +66,9 @@ namespace Zakfo.Unphased.Features.atlas {
             internal float HighestKm { get; private set; }
             internal float CellKm => (float)LunarAtlasGeometry.RadiusKm * MathF.Tau / Width;
             internal ReadOnlySpan<float> OverviewSamples => heights;
+            internal ReadOnlyMemory<float> GlobalSamples =>
+                heights.Length != 0 && polar == null && archiveTerrain == null && layers == null && tiles == null
+                    ? heights : throw new NotSupportedException("Cell traversal requires one unblended global elevation grid.");
 
             // Who owns the caps is the caller's business: Load attaches the pair it owns and Invalidate
             // disposes that pair when the grid is retired, while a deep-zoom grid borrows the pair a render

@@ -84,6 +84,26 @@ internal static class LunarGpuRelief {
         return bitmap;
     }
 
+    // The global float grid uses the same bilinear, pixel-centred representation
+    // as the planetary shader. Keep its explicit session apart from the warmed
+    // lunar lighting pipeline. A failed dispatch must fail the requested frame.
+    internal static byte[] RenderCells(TerrainShadowRequest request, ReadOnlySpan<float> heights,
+        int samplesPerCell, CancellationToken token, out string adapter) {
+        token.ThrowIfCancellationRequested();
+        using var device = VulkanTerrain.OpenPlanet((ulong)heights.Length * sizeof(float));
+        token.ThrowIfCancellationRequested();
+        var geometry = request.Geometry;
+        device.UploadOverview(heights, geometry.GridWidth, geometry.GridHeight);
+        token.ThrowIfCancellationRequested();
+        var view = geometry.Observer;
+        var origin = new VulkanTerrain.PlanetOrigin(view.X, view.Y, view.Z, -180, -90, 180, 90);
+        var mask = device.RenderPlanetMasks([request], [origin], samplesPerCell);
+        token.ThrowIfCancellationRequested();
+        adapter = device.Adapter;
+        Interlocked.Increment(ref completedShadows);
+        return mask;
+    }
+
     internal static uint[] TryRenderSlopes(LunarProjection frame, Rect bounds, int width, int height, CancellationToken token,
         LunarAtlasAssets.NasaAsset recipeElevation = null) {
         var gains = TryCompute(frame, bounds, width, height, token, recipeElevation, session => session.RenderSlopes(frame, bounds, width, height));

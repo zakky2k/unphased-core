@@ -34,7 +34,7 @@ internal sealed class LunarViewerRenderer {
         string SurfaceColor = null, string MareColor = null, string OverlayColor = null,
         string GridColor = null, string BackgroundColor = null, bool PrintProof = false, int PrintBrighten = 0,
         bool PrintLabelOverride = false, double[] PrintCrop = null, string FrameId = null, string CacheId = null,
-        string ShadowTicket = null);
+        string ShadowTicket = null, string ShadowPrecision = "standard");
 
     private readonly string cache;
     private readonly bool hasPhoto, hasElevation, hasRobbins, hasPolarPhoto, hasWacPhoto, recipeBacked;
@@ -108,6 +108,17 @@ internal sealed class LunarViewerRenderer {
         var elapsed = Stopwatch.StartNew();
         var request = JsonSerializer.Deserialize<Frame>(json) ?? throw new InvalidDataException("A Viewer frame is required.");
         Validate(request);
+        int samplesPerCell = request.ShadowPrecision switch {
+            "standard" => 0, "cell" => 2, "fine" => 8,
+            _ => throw new InvalidDataException("Unsupported lunar shadow precision.")
+        };
+        LunarAtlasAssets.NasaAsset cellAsset = null;
+        if (samplesPerCell != 0) {
+            cellAsset = recipeBacked ? recipeElevation : LunarGpuRelief.DockElevation(null);
+            if (cellAsset is not { Tiled: false } || !request.FullResolutionShadows || request.ShadowIntensity <= 0 ||
+                request.Preview || request.PrintProof || request.ShadowTicket != null)
+                throw new NotSupportedException("Lunar cell shadows require a settled full-resolution frame and one compact global elevation grid.");
+        }
         var staging = Path.GetFullPath(request.Staging);
         var relative = Path.GetRelativePath(cache, staging);
         if (relative == "." || (relative != ".." && !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
@@ -151,7 +162,7 @@ internal sealed class LunarViewerRenderer {
             eligible: !request.PrintProof && (recipeBacked ? zoom >= 2 : !globe && !request.Preview));
         bool usePhotoGpu = photoPath.TryGpu();
         bool fixedGrid = recipeElevation != null;
-        bool reliefGpuAllowed = photoGpuAllowed && (fixedGrid || !globe || request.FullResolutionShadows || zoom > 1.05)
+        bool reliefGpuAllowed = samplesPerCell == 0 && photoGpuAllowed && (fixedGrid || !globe || request.FullResolutionShadows || zoom > 1.05)
             && hasElevation && request.ShadowIntensity > 0
             && (!recipeBacked || recipeElevation != null);
         var reliefPath = ViewerRenderPolicy.Select(request.UseGpu, active: photo,
@@ -170,7 +181,19 @@ internal sealed class LunarViewerRenderer {
             photoDevice, reliefAdapter), token) : default;
         double photoMs = elapsed.Elapsed.TotalMilliseconds;
         var shadowResult = default(ShadowRaster);
-        if (request.ShadowIntensity > 0) {
+        string cellAdapter = null;
+        byte[] cellMask = null;
+        if (samplesPerCell != 0) {
+            // Use this exact viewport at stride one. No cached overview, hybrid
+            // repair or fallback can establish a requested traversal result.
+            var surface = LunarElevation.ReadRecipeOverview(cellAsset);
+            cellMask = LunarShadowRelief.RenderCells(frame, crop, request.Width, request.Height,
+                surface, samplesPerCell, request.UseGpu, token, out cellAdapter);
+            var lit = LunarShadowRelief.Render(frame, crop, request.Width, request.Height, token,
+                refineEdges: true, grid: surface, includeSlope: !photo, grazingSunlight: true,
+                daySideDetail: true, cellOcclusion: cellMask);
+            shadowResult = new(lit, crop, cellAdapter != null, ViewerRenderPolicy.Select(request.UseGpu));
+        } else if (request.ShadowIntensity > 0) {
             shadowResult = request.PrintProof
                 ? new(LunarAtlasPrintSurface.RenderShadows(frame, crop, displaySize, scale, photo, request.FullResolutionShadows, token), crop, false)
                 : RenderShadows(new(frame, crop, request.Width, request.Height, zoom, fitDiameter * scale, request.Preview,
@@ -220,7 +243,7 @@ internal sealed class LunarViewerRenderer {
             elapsed.Elapsed.TotalMilliseconds);
         static object StageEvidence(ViewerStagePath path) => new { backend = path.Backend, reason = path.Reason };
         using var metadata = new FileStream(Path.Combine(staging, "frame.json"), FileMode.CreateNew, FileAccess.Write);
-        JsonSerializer.Serialize(metadata, new {
+        var result = new {
             width = request.Width, height = request.Height, mode, photo, preview = request.Preview, zoom, maxZoom,
             printProof = request.PrintProof, printBrighten = request.PrintBrighten, printLabelOverride = request.PrintLabelOverride,
             backend = imagery.UsedGpu || usedGpuShadow || usedGpuSlopes ? "GPU" : "CPU",
@@ -228,8 +251,8 @@ internal sealed class LunarViewerRenderer {
             shadowWidth = shadow?.PixelWidth, shadowHeight = shadow?.PixelHeight,
             slopeBackend = imagery.Lit == null ? null : usedGpuSlopes ? "GPU" : "CPU",
             adapter = imagery.UsedGpu ? LunarGpuPhoto.Adapter :
-                shadowResult.Hybrid?.Adapter ?? (usedGpuShadow || usedGpuSlopes ? LunarGpuRelief.Adapter : null),
-            terrainAdapter = usedGpuShadow || usedGpuSlopes ? LunarGpuRelief.Adapter : null,
+                cellAdapter ?? shadowResult.Hybrid?.Adapter ?? (usedGpuShadow || usedGpuSlopes ? LunarGpuRelief.Adapter : null),
+            terrainAdapter = cellAdapter ?? (usedGpuShadow || usedGpuSlopes ? LunarGpuRelief.Adapter : null),
             hybridShadow = shadowResult.Hybrid,
             photoFallback = outcome.Fallback,
             renderStages = new {
@@ -255,7 +278,8 @@ internal sealed class LunarViewerRenderer {
                 visibilityMs = reusedPhoto ? 0 : tiles.VisibilityMs, pageLoadMs = reusedPhoto ? 0 : tiles.PageLoadMs,
                 drawMs = reusedPhoto ? 0 : tiles.DrawMs
             } : null,
-            gpuTerrainBytes = LunarGpuRelief.ResidentTerrainBytes,
+            gpuTerrainBytes = cellAdapter == null ? LunarGpuRelief.ResidentTerrainBytes :
+                (ulong)cellAsset.Width * (ulong)cellAsset.Height * sizeof(float),
             crop = Rectangle(crop),
             projection = new { view = Vector(frame.ViewDirection), up = Vector(frame.Up), right = Vector(frame.Right),
                 distanceKm = geometry.ObserverDistanceKm },
@@ -267,7 +291,17 @@ internal sealed class LunarViewerRenderer {
             features = map.Targets.Select(hit => new { name = hit.Feature.Name, kind = hit.Feature.Kind,
                 latitude = hit.Feature.Latitude, longitude = hit.Feature.Longitude, diameter = hit.Feature.Diameter,
                 x = hit.Point.X * scale, y = hit.Point.Y * scale, label = hit.Label.IsEmpty ? null : Rectangle(hit.Label, scale) })
-        });
+        };
+        if (cellMask == null) {
+            JsonSerializer.Serialize(metadata, result);
+        } else {
+            token.ThrowIfCancellationRequested();
+            using var raw = new FileStream(Path.Combine(staging, "solar-mask.bin"), FileMode.CreateNew, FileAccess.Write);
+            raw.Write(cellMask);
+            var evidence = JsonSerializer.SerializeToNode(result)!.AsObject();
+            evidence["shadowPrecision"] = request.ShadowPrecision;
+            JsonSerializer.Serialize(metadata, evidence);
+        }
     }
 
     private static BitmapSource ComposePrintProof(Frame request, LunarVectorMap map, LunarAtlasRenderer.PhotoFrame imagery,

@@ -339,6 +339,15 @@ public sealed partial class VulkanTerrain : IDisposable
                         // lunar and legacy planet settings intact for existing callers.
                         values[29] = (float)((o.North - 90) * sy * (Math.PI / 180) - .5);
                         values[30] = samplesPerCell;
+                        // Cell traversal has no fixed pitch. Bias the two sub-post
+                        // offsets by one so the pitch and RefineNear words remain
+                        // positive for the native ABI and legacy dispatch guards.
+                        double column = offset * sx - .5;
+                        double row = (o.North * Math.PI / 180 - lat) * sy - .5;
+                        values[32] = (float)Math.Round(column);
+                        values[33] = (float)Math.Round(row);
+                        values[22] = (float)(1 + (column - values[32]));
+                        values[31] = (float)(1 + (row - values[33]));
                     }
                     if (!float.IsFinite(values[32]) || !float.IsFinite(values[33]) ||
                         !float.IsFinite(values[34]) || !float.IsFinite(values[35]))

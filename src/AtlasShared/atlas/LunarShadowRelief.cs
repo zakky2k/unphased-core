@@ -116,14 +116,38 @@ namespace Zakfo.Unphased.Features.atlas {
             private byte Alpha(int x, int y) => pixels[(y * width + x) * 4 + 3];
         }
 
+        internal static byte[] RenderCells(LunarProjection frame, Rect bounds, int width, int height,
+            LunarElevation.HeightGrid grid, int samplesPerCell, bool useGpu, CancellationToken token, out string adapter) {
+            token.ThrowIfCancellationRequested();
+            if (samplesPerCell is not (2 or 8)) throw new ArgumentOutOfRangeException(nameof(samplesPerCell));
+            if (frame.RadiusKm != LunarAtlasGeometry.RadiusKm)
+                throw new NotSupportedException("Expected a lunar projection.");
+            var samples = grid.GlobalSamples;
+            float distance = frame.DistanceRadii;
+            var geometry = new TerrainShadowGeometry(frame.ViewDirection, frame.Right, frame.Up, frame.Geometry.Sun,
+                (float)bounds.X, (float)bounds.Y, (float)(bounds.Width / width), (float)(bounds.Height / height),
+                distance, 1 / MathF.Sqrt(distance * distance - 1), RayStep(grid, false), grid.HighestKm,
+                width, height, grid.Width, grid.Height);
+            var request = LunarTerrainPolicy.GlobalCellRequest(geometry, TwilightIncidence(grid.HighestKm));
+            if (useGpu) return LunarGpuRelief.RenderCells(request, samples.Span, samplesPerCell, token, out adapter);
+            adapter = null;
+            return new PlanetShadowGrid(samples, grid.Width, grid.Height, -180, -90, 180, 90, token)
+                .RenderMask(request, samplesPerCell, token);
+        }
+
         internal static BitmapSource Render(LunarProjection frame, Rect bounds, int width, int height,
             CancellationToken token, bool refineEdges = false, LunarElevation.HeightGrid grid = null,
             bool includeSlope = true, bool grazingSunlight = false, ReliefKernel relief = ReliefKernel.Legacy,
             bool dephaseRelief = false, int smoothShadows = 0, MarchSettings march = null, MarchCounters counters = null,
             bool daySideDetail = false, bool includeTerrain = true, GlobeShadowMask previewMask = null, double recipeZoom = 1,
-            byte[] suppliedAlpha = null, int[] repair = null, bool parallelOverview = false, bool fixedTerrain = false) {
+            byte[] suppliedAlpha = null, int[] repair = null, bool parallelOverview = false, bool fixedTerrain = false,
+            byte[] cellOcclusion = null) {
             token.ThrowIfCancellationRequested();
             bool sphericalTerrain = LunarLayerRecipe.Active?.UsesSphericalTerrain == true;
+            if (cellOcclusion != null && (cellOcclusion.Length != width * height || grid == null || !includeTerrain ||
+                sphericalTerrain || suppliedAlpha != null || previewMask != null || !grazingSunlight || !daySideDetail ||
+                relief != ReliefKernel.Legacy || march != null))
+                throw new ArgumentException("Expected a full-resolution lunar occlusion plane and matching global terrain.");
             if (sphericalTerrain) {
                 includeTerrain = false;
                 previewMask = null;
@@ -189,7 +213,7 @@ namespace Zakfo.Unphased.Features.atlas {
                 int end = Math.Min(width, (int)((half - left) / dx) + 1);
                 for (int x = start; x < end; x++) {
                     float sx = left + (x + .5f) * dx;
-                    pixels[(y * width + x) * 4 + 3] = (byte)MathF.Round(255 * Coverage(sx, sy, 1));
+                    pixels[(y * width + x) * 4 + 3] = (byte)MathF.Round(255 * Coverage(sx, sy, 1, CellShade(x, y)));
                 }
             }
             if (refineEdges && (march?.SupersampleEdges ?? true)) {
@@ -219,25 +243,30 @@ namespace Zakfo.Unphased.Features.atlas {
                 return bitmap;
             }
 
+            // Cell traversal has already resolved the solar edge at four subpixels.
+            // Keep that coverage fixed while refining the limb and local lighting.
+            float? CellShade(int x, int y) => cellOcclusion == null ? null : cellOcclusion[y * width + x] / 255f;
+
             byte Centre(int x, int y) => (byte)MathF.Round(255 * Coverage(
-                left + (x + .5f) * dx, top + (y + .5f) * dy, 1));
+                left + (x + .5f) * dx, top + (y + .5f) * dy, 1, CellShade(x, y)));
 
             byte Supersample(int x, int y) {
                 float sx = left + (x + .5f) * dx, sy = top + (y + .5f) * dy;
                 float qx = dx * .25f, qy = dy * .25f;
-                float sum = Coverage(sx - qx, sy - qy, .5f) + Coverage(sx + qx, sy - qy, .5f)
-                    + Coverage(sx - qx, sy + qy, .5f) + Coverage(sx + qx, sy + qy, .5f);
+                float? shade = CellShade(x, y);
+                float sum = Coverage(sx - qx, sy - qy, .5f, shade) + Coverage(sx + qx, sy - qy, .5f, shade)
+                    + Coverage(sx - qx, sy + qy, .5f, shade) + Coverage(sx + qx, sy + qy, .5f, shade);
                 return (byte)MathF.Round(sum * (255 * .25f));
             }
 
-            float Coverage(float sx, float sy, float footprint) {
+            float Coverage(float sx, float sy, float footprint, float? traced) {
                 if (!frame.TryNormalAt(sx, sy, out var normal, out float emission)) return 0;
                 float incidence = Vector3.Dot(normal, sun);
                 float limb = Math.Clamp((1 - MathF.Sqrt(sx * sx + sy * sy)) / (pixel * footprint) + .5f, 0, 1);
                 if (nightOnly) return limb;
                 if (includeTerrain && grazingSunlight && incidence > twilightIncidence && incidence < TerminatorBlendLimit)
                     return TerminatorShade(grid, normal, sun, incidence, rayStep, includeSlope, emission, relief,
-                        refineHorizon, nearField, dephaseRelief, nearFloorPixel, nearReachKm, counters, daySideDetail) * limb;
+                        refineHorizon, nearField, dephaseRelief, nearFloorPixel, nearReachKm, counters, daySideDetail, traced) * limb;
 
                 // Feather on the day side so the standard pass never lights terrain outside
                 // the geometric terminator. Keep the width fixed during subpixel sampling.
@@ -246,7 +275,7 @@ namespace Zakfo.Unphased.Features.atlas {
                     ? StandardDaylight(frame, sx, sy, dx / 2, dy / 2, incidence)
                     : 1;
                 float blocked = includeTerrain && incidence > 0 ? TerrainShade(grid, normal, sun, incidence, rayStep,
-                    includeSlope, emission, relief, refineHorizon, nearField, dephaseRelief, nearFloorPixel, nearReachKm, counters) : 0;
+                    includeSlope, emission, relief, refineHorizon, nearField, dephaseRelief, nearFloorPixel, nearReachKm, counters, traced) : 0;
                 float shade = 1 - daylight * (1 - blocked);
                 if (previewMask != null && incidence > HighestPossibleTwilightIncidence)
                     shade = previewMask.Blend(normal, shade);
@@ -309,11 +338,11 @@ namespace Zakfo.Unphased.Features.atlas {
 
         private static float TerrainShade(LunarElevation.HeightGrid grid, Vector3 normal, Vector3 sun,
             float incidence, float step, bool includeSlope, float emission, ReliefKernel relief, bool refineHorizon,
-            bool nearField, bool dephase, float nearFloorPixel, float nearReachKm, MarchCounters counters) {
+            bool nearField, bool dephase, float nearFloorPixel, float nearReachKm, MarchCounters counters, float? traced) {
             float longitude = RayAngle(normal.Y, normal.X);
             float latitude = Latitude(normal);
             float u = .5f + longitude / MathF.Tau, v = .5f - latitude / MathF.PI;
-            float occlusion = CastOcclusion(grid, normal, sun, incidence, grid.RaySampleKm(longitude, latitude, relief, normal), step, relief,
+            float occlusion = traced ?? CastOcclusion(grid, normal, sun, incidence, grid.RaySampleKm(longitude, latitude, relief, normal), step, relief,
                 refineHorizon, nearField: nearField, dephase: dephase, nearFloorPixel: nearFloorPixel,
                 nearReachKm: nearReachKm, counters: counters);
             // Photo lights its slopes directly, so its shared mask only adds cast shadows.
@@ -325,7 +354,7 @@ namespace Zakfo.Unphased.Features.atlas {
         private static float TerminatorShade(LunarElevation.HeightGrid grid, Vector3 normal, Vector3 sun,
             float incidence, float step, bool includeSlope, float emission, ReliefKernel relief, bool refineHorizon,
             bool nearField, bool dephase, float nearFloorPixel, float nearReachKm, MarchCounters counters,
-            bool physicalTwilight) {
+            bool physicalTwilight, float? traced) {
             float longitude = RayAngle(normal.Y, normal.X);
             float latitude = Latitude(normal);
             float u = .5f + longitude / MathF.Tau, v = .5f - latitude / MathF.PI;
@@ -340,7 +369,7 @@ namespace Zakfo.Unphased.Features.atlas {
             float localIncidence = TerrainIncidence(grid, normal, sun, longitude, latitude, u, v, relief);
             if (incidence <= 0 && localIncidence <= 0) return 1;
 
-            float occlusion = CastOcclusion(grid, normal, sun, incidence, localKm, step, relief, refineHorizon,
+            float occlusion = traced ?? CastOcclusion(grid, normal, sun, incidence, localKm, step, relief, refineHorizon,
                 signedHorizon: true, nearField: nearField, dephase: dephase, nearFloorPixel: nearFloorPixel,
                 nearReachKm: nearReachKm, counters: counters);
             float sunlight = (1 - occlusion) * Math.Clamp(localIncidence * 5, 0, 1);
